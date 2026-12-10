@@ -47,7 +47,7 @@ namespace zlpanel {
 
         const auto eq_unit = base_.getCurveDBScale(static_cast<size_t>(c_eq_max_idx_)) / 3.f;
         const auto fft_unit = fft_range / 6.f;
-        g.setFont(base_.gui.getFontSize() * 1.25f);
+        g.setFont(base_.gui.getFontSize() * 1.05f);
 
         // draw eq labels and fft labels
         for (int i = 1; i < 7; ++i) {

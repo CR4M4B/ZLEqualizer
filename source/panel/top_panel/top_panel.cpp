@@ -84,19 +84,29 @@ namespace zlpanel {
     }
 
     void TopPanel::paint(juce::Graphics& g) {
+        // header bar: a dark, slightly glossy strip with a hairline separator, like a hardware faceplate
         const auto bound = getLocalBounds().toFloat();
-        juce::ColourGradient gradient;
-        gradient.point1 = bound.getTopLeft();
-        gradient.point2 = bound.getBottomLeft();
-        gradient.addColour(0.0, base_.gui.getBackgroundColour().withAlpha(1.f));
-        gradient.addColour(1.0, juce::Colours::transparentBlack);
+        const auto background = base_.gui.getBackgroundColour();
+        const auto text = base_.gui.getTextColour();
+        const auto bar_colour = background.interpolatedWith(juce::Colours::black, .32f);
+        juce::ColourGradient gradient(bar_colour.interpolatedWith(text, .045f).withAlpha(.97f),
+                                      bound.getX(), bound.getY(),
+                                      bar_colour.withAlpha(.94f), bound.getX(), bound.getBottom(), false);
         g.setGradientFill(gradient);
         g.fillRect(bound);
 
+        const auto hairline = std::max(1.f, base_.gui.getFontSize() * .06f);
+        g.setColour(juce::Colours::black.withAlpha(.5f));
+        g.fillRect(bound.withTop(bound.getBottom() - hairline));
+        g.setColour(text.withAlpha(.07f));
+        g.fillRect(bound.withTop(bound.getBottom() - hairline * 2.f).withHeight(hairline));
+        g.setColour(text.withAlpha(.05f));
+        g.fillRect(bound.withHeight(hairline));
+
         const auto scale_bound = bound.withLeft(bound.getRight() - scale_gradient_width_);
-        const juce::ColourGradient scale_gradient(base_.gui.getBackgroundColour().withAlpha(0.f),
+        const juce::ColourGradient scale_gradient(bar_colour.withAlpha(0.f),
                                                   scale_bound.getTopLeft(),
-                                                  base_.gui.getBackgroundColour().withAlpha(1.f),
+                                                  bar_colour.withAlpha(.6f),
                                                   scale_bound.getTopRight(), false);
         g.setGradientFill(scale_gradient);
         g.fillRect(scale_bound);

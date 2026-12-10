@@ -23,14 +23,14 @@ namespace zlpanel {
         const auto font_size = base_.gui.getFontSize();
         bound.removeFromTop(static_cast<float>(getTopPanelHeight(font_size)));
 
-        const auto thickness = font_size * .1f;
+        const auto thickness = std::max(1.f, font_size * .06f);
         const auto padding = font_size * kDraggerScale;
         const auto unit_height = (bound.getHeight() - 2.f * padding
             - static_cast<float>(getBottomAreaHeight(font_size))) / 6.f;
         if (unit_height <= 0.f) {
             return;
         }
-        g.setColour(base_.gui.getTextColour().withAlpha(.1f));
+        g.setColour(base_.gui.getTextColour().withAlpha(.07f));
         for (auto y = bound.getY() + padding - thickness * .5f;
              y + thickness < bound.getBottom() - font_size * 3.f; y += unit_height) {
             const auto rect = juce::Rectangle<float>({bound.getX(), y, bound.getWidth(), thickness});

@@ -79,7 +79,7 @@ namespace zlpanel {
             const auto post_colour = base_.getColourByIdx(zlgui::ColourIdx::kPostColour);
             set_spectrum_fill(post_colour);
             g.fillPath(paths_[1].getReader());
-            const auto thickness = base_.gui.getFontSize() * .14f;
+            const auto thickness = base_.gui.getFontSize() * .1f;
             g.setColour(post_colour.withAlpha(std::min(1.f, .35f + post_colour.getFloatAlpha() * 1.5f)));
             g.strokePath(paths_[1].getReader(),
                          {thickness, juce::PathStrokeType::curved, juce::PathStrokeType::rounded});

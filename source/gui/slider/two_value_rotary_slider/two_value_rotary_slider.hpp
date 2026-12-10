@@ -33,6 +33,43 @@ namespace zlgui::slider {
             juce::Rectangle<float> outer, inner;
         };
 
+        // "Studio" knob geometry, relative to the knob radius
+        struct StudioGeometry {
+            juce::Point<float> centre;
+            float radius{0.f};
+            float track_radius{0.f}, track_thickness{0.f};
+            float body_radius{0.f};
+            float tick_outer{0.f}, tick_inner{0.f}, tick_inner_major{0.f};
+            float range_radius{0.f}, range_thickness{0.f};
+        };
+
+        static StudioGeometry getStudioGeometry(const juce::Rectangle<float> bounds, const float thick_scale) {
+            StudioGeometry geo;
+            const auto diameter = juce::jmin(bounds.getWidth(), bounds.getHeight());
+            geo.centre = bounds.getCentre();
+            geo.radius = std::max(0.f, diameter * .5f - 1.f);
+            const auto r = geo.radius;
+            geo.track_thickness = std::max(1.25f, r * .052f * thick_scale);
+            geo.track_radius = r * .855f;
+            geo.body_radius = r * .7f;
+            geo.tick_outer = r;
+            geo.tick_inner = r * .955f;
+            geo.tick_inner_major = r * .925f;
+            geo.range_thickness = std::max(1.f, r * .035f);
+            geo.range_radius = geo.track_radius - geo.track_thickness * .5f - geo.range_thickness * 1.6f;
+            return geo;
+        }
+
+        static juce::Point<float> polar(const juce::Point<float> centre, const float radius, const float clock_angle) {
+            return {centre.x + radius * std::sin(clock_angle), centre.y - radius * std::cos(clock_angle)};
+        }
+
+        static void addArcStroke(juce::Path& path, const juce::Point<float> centre, const float radius,
+                                 const float thickness, const float from_angle, const float to_angle) {
+            addAnnulusArc(path, centre, radius + thickness * .5f, radius - thickness * .5f,
+                          std::min(from_angle, to_angle), std::max(from_angle, to_angle));
+        }
+
         static RingBounds getRingBounds(const UIBase& base, const juce::Rectangle<float> bounds,
                                         const float thick_scale) {
             const auto diameter = juce::jmin(bounds.getWidth(), bounds.getHeight());
@@ -134,10 +171,7 @@ namespace zlgui::slider {
                     g.fillEllipse(getLocalBounds().toFloat());
                 }
                 if (base_.getUIStyle() == UIStyle::kFlat) {
-                    if (!flat_track_.isEmpty()) {
-                        g.setColour(base_.getColourBlendedWithBackground(base_.getTextColour(), kFlatTrackAlpha));
-                        g.fillPath(flat_track_);
-                    }
+                    paintStudio(g);
                 } else {
                     const auto ring = getRingBounds(base_, getLocalBounds().toFloat(), thick_scale_);
                     juce::Path mask;
@@ -166,7 +200,8 @@ namespace zlgui::slider {
             juce::Path flat_track_;
 
             void updateBuffering() {
-                const auto should_buffer = base_.getUIStyle() != UIStyle::kFlat;
+                // the knob body is static, keep it cached for every style
+                const auto should_buffer = true;
                 if (should_buffer != (getCachedComponentImage() != nullptr)) {
                     setBufferedToImage(should_buffer);
                 }
@@ -182,6 +217,93 @@ namespace zlgui::slider {
                               ring.outer.getWidth() * 0.5f, ring.inner.getWidth() * 0.5f,
                               kStartAngle + juce::MathConstants<float>::halfPi,
                               kEndAngle + juce::MathConstants<float>::halfPi);
+            }
+
+            void paintStudio(juce::Graphics& g) const {
+                const auto geo = getStudioGeometry(getLocalBounds().toFloat(), thick_scale_);
+                if (geo.radius <= 2.f) {
+                    return;
+                }
+                const auto background = base_.getBackgroundColour();
+                const auto text = base_.getTextColour();
+                const auto start = kStartAngle + juce::MathConstants<float>::halfPi;
+                const auto end = kEndAngle + juce::MathConstants<float>::halfPi;
+
+                // scale: hairline ticks, slightly longer at both ends and in the middle
+                {
+                    const auto tick_width = std::max(1.f, geo.radius * .022f);
+                    constexpr int num_ticks = 11;
+                    for (int i = 0; i < num_ticks; ++i) {
+                        const auto major = (i == 0 || i == num_ticks / 2 || i == num_ticks - 1);
+                        const auto a = start + (end - start) * static_cast<float>(i) / static_cast<float>(num_ticks - 1);
+                        const auto p0 = polar(geo.centre, major ? geo.tick_inner_major : geo.tick_inner, a);
+                        const auto p1 = polar(geo.centre, geo.tick_outer, a);
+                        g.setColour(text.withAlpha(major ? .38f : .2f));
+                        g.drawLine({p0, p1}, tick_width);
+                    }
+                }
+
+                // track: a thin recessed groove
+                {
+                    juce::Path track;
+                    addArcStroke(track, geo.centre, geo.track_radius, geo.track_thickness, start, end);
+                    g.setColour(background.interpolatedWith(juce::Colours::black, .45f));
+                    g.fillPath(track);
+                    juce::Path track_edge;
+                    addArcStroke(track_edge, geo.centre, geo.track_radius + geo.track_thickness * .5f,
+                                 std::max(.75f, geo.track_thickness * .22f), start, end);
+                    g.setColour(text.withAlpha(.06f));
+                    g.fillPath(track_edge);
+                }
+
+                // body: machined metal cap with a soft drop shadow, bevelled rim and a slightly concave face
+                const auto rb = geo.body_radius;
+                const auto body = juce::Rectangle<float>(rb * 2.f, rb * 2.f).withCentre(geo.centre);
+                {
+                    juce::Path body_path;
+                    body_path.addEllipse(body);
+                    const juce::DropShadow shadow{juce::Colours::black.withAlpha(.6f),
+                                                  juce::roundToInt(std::max(2.f, rb * .22f)),
+                                                  {0, juce::roundToInt(std::max(1.f, rb * .08f))}};
+                    shadow.drawForPath(g, body_path);
+                }
+                const auto metal_light = background.interpolatedWith(juce::Colour(196, 200, 212), .3f);
+                const auto metal_dark = background.interpolatedWith(juce::Colours::black, .38f);
+                {
+                    juce::ColourGradient rim(metal_light, body.getX(), body.getY(),
+                                             metal_dark, body.getRight(), body.getBottom(), false);
+                    rim.addColour(.5, background.interpolatedWith(juce::Colour(160, 164, 176), .14f));
+                    g.setGradientFill(rim);
+                    g.fillEllipse(body);
+                }
+                {
+                    // fine highlight on the top edge of the rim, shade on the bottom edge
+                    const auto edge = std::max(1.f, rb * .035f);
+                    juce::ColourGradient bevel(juce::Colours::white.withAlpha(.32f), geo.centre.x, body.getY(),
+                                               juce::Colours::black.withAlpha(.5f), geo.centre.x, body.getBottom(),
+                                               false);
+                    bevel.addColour(.45, juce::Colours::white.withAlpha(.04f));
+                    g.setGradientFill(bevel);
+                    g.drawEllipse(body.reduced(edge * .5f), edge);
+                }
+                {
+                    const auto face = body.reduced(rb * .12f);
+                    juce::ColourGradient face_fill(metal_dark.interpolatedWith(metal_light, .25f),
+                                                   face.getCentreX(), face.getY(),
+                                                   metal_dark.interpolatedWith(metal_light, .55f),
+                                                   face.getCentreX(), face.getBottom(), false);
+                    g.setGradientFill(face_fill);
+                    g.fillEllipse(face);
+                    // brushed-metal sheen: a faint, wide reflection across the upper face
+                    juce::ColourGradient sheen(juce::Colours::white.withAlpha(.07f),
+                                               face.getCentreX(), face.getY() + face.getHeight() * .18f,
+                                               juce::Colours::white.withAlpha(0.f),
+                                               face.getCentreX(), face.getY() + face.getHeight() * .62f, false);
+                    g.setGradientFill(sheen);
+                    g.fillEllipse(face);
+                    g.setColour(juce::Colours::black.withAlpha(.35f));
+                    g.drawEllipse(face, std::max(.75f, rb * .02f));
+                }
             }
 
             void paintSoft(juce::Graphics& g, const juce::Rectangle<float> bounds) const {
@@ -205,6 +327,10 @@ namespace zlgui::slider {
                 const auto text_colour = base_.getTextColour();
                 const auto flat = base_.getUIStyle() == UIStyle::kFlat;
                 const auto highlighted = hovered_ && flat;
+                if (flat) {
+                    paintStudio(g, text_colour, highlighted);
+                    return;
+                }
                 if (!filling1_.isEmpty()) {
                     g.setColour(text_colour.withAlpha(highlighted ? .5f : .25f));
                     g.fillPath(filling1_);
@@ -220,13 +346,54 @@ namespace zlgui::slider {
                         g.fillPath(filling2_);
                     }
                 }
+            }
 
-                if (flat && outer_radius_ > 0.f) {
-                    const auto angle = angle1_ + juce::MathConstants<float>::halfPi;
-                    const juce::Graphics::ScopedSaveState state{g};
-                    g.addTransform(juce::AffineTransform::rotation(angle, centre_.x, centre_.y));
-                    g.setColour(text_colour);
-                    g.fillRect(marker_bound_);
+            void paintStudio(juce::Graphics& g, const juce::Colour text_colour, const bool highlighted) const {
+                const auto geo = getStudioGeometry(getLocalBounds().toFloat(), thick_scale_);
+                if (geo.radius <= 2.f) {
+                    return;
+                }
+                const auto accent = base_.getColourMap2(0);
+                // value arc, with a soft halo of the same colour
+                if (!studio_arc_.isEmpty()) {
+                    g.setColour(accent.withAlpha(highlighted ? .22f : .12f));
+                    g.strokePath(studio_arc_, juce::PathStrokeType(geo.track_thickness * 2.2f,
+                                                                   juce::PathStrokeType::curved,
+                                                                   juce::PathStrokeType::rounded));
+                    juce::ColourGradient arc_fill(accent.brighter(.25f), geo.centre.x, geo.centre.y - geo.radius,
+                                                  accent.darker(.15f), geo.centre.x, geo.centre.y + geo.radius,
+                                                  false);
+                    arc_fill.multiplyOpacity(highlighted ? 1.f : .92f);
+                    g.setGradientFill(arc_fill);
+                    g.fillPath(studio_arc_);
+                }
+                // second value (dynamic range) on a thinner inner arc
+                if constexpr (kUseSecondSlider) {
+                    if (show_slider2_ && !studio_range_.isEmpty()) {
+                        const auto range_colour = value1_ > value2_ ? base_.getColourMap2(1) : base_.getColourMap2(2);
+                        g.setColour(range_colour.withAlpha(highlighted ? 1.f : .85f));
+                        g.fillPath(studio_range_);
+                    }
+                }
+                // pointer: a fine notch on the edge of the cap, with a dark undercut for depth
+                const auto a = angle1_ + juce::MathConstants<float>::halfPi;
+                const auto p0 = polar(geo.centre, geo.body_radius * .6f, a);
+                const auto p1 = polar(geo.centre, geo.body_radius * .9f, a);
+                const auto width = std::max(1.25f, geo.radius * .048f);
+                g.setColour(juce::Colours::black.withAlpha(.45f));
+                g.drawLine({p0.translated(0.f, width * .45f), p1.translated(0.f, width * .45f)}, width * 1.6f);
+                g.setColour(highlighted ? text_colour.brighter(.3f) : text_colour);
+                juce::Path pointer;
+                pointer.startNewSubPath(p0);
+                pointer.lineTo(p1);
+                g.strokePath(pointer, juce::PathStrokeType(width, juce::PathStrokeType::curved,
+                                                           juce::PathStrokeType::rounded));
+            }
+
+            void setOrigin(const float x) {
+                if (std::abs(origin_ - x) > 1e-6f) {
+                    origin_ = x;
+                    setSlider1Value(value1_);
                 }
             }
 
@@ -267,6 +434,16 @@ namespace zlgui::slider {
                 value1_ = x;
                 const auto rotationAngle = kStartAngle + x * (kEndAngle - kStartAngle);
                 angle1_ = rotationAngle;
+                {
+                    const auto geo = getStudioGeometry(getLocalBounds().toFloat(), thick_scale_);
+                    const auto origin_angle = kStartAngle + origin_ * (kEndAngle - kStartAngle);
+                    studio_arc_.clear();
+                    if (geo.radius > 2.f) {
+                        addArcStroke(studio_arc_, geo.centre, geo.track_radius, geo.track_thickness,
+                                     origin_angle + juce::MathConstants<float>::halfPi,
+                                     rotationAngle + juce::MathConstants<float>::halfPi);
+                    }
+                }
                 filling1_.clear();
                 addAnnulusArc(filling1_, centre_, outer_radius_, inner_radius_,
                               kStartAngle + juce::MathConstants<float>::halfPi,
@@ -286,6 +463,13 @@ namespace zlgui::slider {
                     addAnnulusArc(filling2_, centre_, outer_radius_, inner_radius_,
                                   angle1_ + juce::MathConstants<float>::halfPi,
                                   rotationAngle + juce::MathConstants<float>::halfPi);
+                    studio_range_.clear();
+                    const auto geo = getStudioGeometry(getLocalBounds().toFloat(), thick_scale_);
+                    if (geo.radius > 2.f) {
+                        addArcStroke(studio_range_, geo.centre, geo.range_radius, geo.range_thickness,
+                                     angle1_ + juce::MathConstants<float>::halfPi,
+                                     rotationAngle + juce::MathConstants<float>::halfPi);
+                    }
                     repaint();
                 }
             }
@@ -304,8 +488,10 @@ namespace zlgui::slider {
             juce::Rectangle<float> marker_bound_;
             float value1_{0.f}, value2_{0.f};
             float angle1_{0.f};
+            float origin_{0.f};
             bool show_slider2_{false}, hovered_{false};
             juce::Path filling1_, filling2_;
+            juce::Path studio_arc_, studio_range_;
         };
 
     public:
@@ -662,6 +848,13 @@ namespace zlgui::slider {
 
         void sliderValueChanged(juce::Slider* slider) override {
             if (slider == &slider1_) {
+                // bipolar parameters (e.g. gain) draw their arc from the zero point
+                const auto& range = slider1_.getNormalisableRange();
+                if (range.start < 0.0 && range.end > 0.0) {
+                    display_.setOrigin(static_cast<float>(range.convertTo0to1(0.0)));
+                } else {
+                    display_.setOrigin(0.f);
+                }
                 label1_.setText(getDisplayValue(slider1_), juce::dontSendNotification);
                 display_.setSlider1Value(
                     static_cast<float>(slider1_.getNormalisableRange().convertTo0to1(slider1_.getValue())));

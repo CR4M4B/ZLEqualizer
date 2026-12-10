@@ -35,8 +35,11 @@ namespace zlgui::combobox {
                                !isPopupAttached() || popup_below_box_,
                                !isPopupAttached() || !popup_below_box_);
             } else if (box_alpha_ > 1e-3f) {
-                g.setColour(base_.getTextColour().withAlpha(kHoverAlpha * box_alpha_));
+                const auto hairline = std::max(1.f, base_.getFontSize() * .06f);
+                g.setColour(base_.getTextColour().withAlpha(kHoverAlpha * .6f * box_alpha_));
                 g.fillRoundedRectangle(box_bound, corner_size);
+                g.setColour(base_.getTextColour().withAlpha(.16f * box_alpha_));
+                g.drawRoundedRectangle(box_bound.reduced(hairline * .5f), corner_size, hairline);
             }
             if (item_icons_.empty() || box.getText().isNotEmpty()) {
                 return;
@@ -67,10 +70,24 @@ namespace zlgui::combobox {
             if (popup_uses_opaque_fallback_) {
                 g.fillAll(base_.getBackgroundColour());
             }
-            g.setColour(base_.getBackgroundColour().withAlpha(.95f));
-            fillPopupShape(g, box_bound, corner_size,
-                           !isPopupAttached() || !popup_below_box_,
-                           !isPopupAttached() || popup_below_box_);
+            const auto round_top = !isPopupAttached() || !popup_below_box_;
+            const auto round_bottom = !isPopupAttached() || popup_below_box_;
+            const auto background = base_.getBackgroundColour();
+            juce::ColourGradient fill(background.interpolatedWith(base_.getTextColour(), .07f).withAlpha(.97f),
+                                      0.f, box_bound.getY(),
+                                      background.interpolatedWith(juce::Colours::black, .1f).withAlpha(.97f),
+                                      0.f, box_bound.getBottom(), false);
+            g.setGradientFill(fill);
+            fillPopupShape(g, box_bound, corner_size, round_top, round_bottom);
+            // hairline frame
+            const auto hairline = std::max(1.f, base_.getFontSize() * .06f);
+            juce::Path frame;
+            const auto frame_bound = box_bound.reduced(hairline * .5f);
+            frame.addRoundedRectangle(frame_bound.getX(), frame_bound.getY(),
+                                      frame_bound.getWidth(), frame_bound.getHeight(),
+                                      corner_size, corner_size, round_top, round_top, round_bottom, round_bottom);
+            g.setColour(base_.getTextColour().withAlpha(.12f));
+            g.strokePath(frame, juce::PathStrokeType(hairline));
         }
 
         void getIdealPopupMenuItemSize(const juce::String& text, const bool isSeparator, int standardMenuItemHeight,
@@ -92,6 +109,13 @@ namespace zlgui::combobox {
                 alpha = 1.f;
                 g.setColour(text_colour.withAlpha(item.isTicked ? kSelectedAlpha : kHoverAlpha));
                 g.fillRoundedRectangle(bounds, base_.getFontSize() * .375f);
+                if (item.isTicked) {
+                    const auto bar_width = std::max(1.5f, base_.getFontSize() * .14f);
+                    const auto bar = bounds.withWidth(bar_width).reduced(0.f, bounds.getHeight() * .25f)
+                                           .translated(base_.getFontSize() * .2f, 0.f);
+                    g.setColour(base_.getColourMap2(0));
+                    g.fillRoundedRectangle(bar, bar_width * .5f);
+                }
             }
 
             if (item.text.isEmpty()) {

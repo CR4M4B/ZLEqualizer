@@ -235,6 +235,6 @@ namespace zlpanel {
     }
 
     void SinglePanel::lookAndFeelChanged() {
-        curve_thickness_ = base_.gui.getFontSize() * .175f * base_.getSingleEQCurveThickness();
+        curve_thickness_ = base_.gui.getFontSize() * .12f * base_.getSingleEQCurveThickness();
     }
 }

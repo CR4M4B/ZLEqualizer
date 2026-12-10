@@ -91,7 +91,7 @@ namespace zlpanel {
         }
         // draw freq labels
         g.setColour(base_.gui.getTextColour().withAlpha(.45f));
-        g.setFont(base_.gui.getFontSize() * 1.15f);
+        g.setFont(base_.gui.getFontSize() * 1.f);
         const auto label_y0 = bound.getBottom() - base_.gui.getFontSize() * 1.15f;
         const auto label_height = base_.gui.getFontSize() * 1.1f;
         for (const auto& freq : kFreqValues) {

@@ -41,8 +41,17 @@ namespace zlgui::slider {
             void paint(juce::Graphics& g) override {
                 const auto bound = getLocalBounds().toFloat();
                 if (base_.getUIStyle() == UIStyle::kFlat) {
-                    g.setColour(base_.getColourBlendedWithBackground(base_.getTextColour(), kFlatTrackAlpha));
-                    g.fillRoundedRectangle(bound, base_.getFontSize() * kFlatCornerSize);
+                    // recessed groove: dark well, hairline shade on top and a faint light lip at the bottom
+                    const auto corner = base_.getFontSize() * kFlatCornerSize;
+                    const auto background = base_.getBackgroundColour();
+                    g.setColour(background.interpolatedWith(juce::Colours::black, .42f));
+                    g.fillRoundedRectangle(bound, corner);
+                    const auto hairline = std::max(1.f, base_.getFontSize() * .06f);
+                    juce::ColourGradient edge(juce::Colours::black.withAlpha(.45f), 0.f, bound.getY(),
+                                              juce::Colours::white.withAlpha(.07f), 0.f, bound.getBottom(), false);
+                    edge.addColour(.5, juce::Colours::transparentBlack);
+                    g.setGradientFill(edge);
+                    g.drawRoundedRectangle(bound.reduced(hairline * .5f), corner, hairline);
                 } else {
                     base_.fillRoundedInnerShadowRectangle(g, bound, base_.getFontSize() * .5f, {.blur_radius = 0.66f});
                 }
@@ -56,7 +65,7 @@ namespace zlgui::slider {
             UIBase& base_;
 
             void updateBuffering() {
-                const auto should_buffer = base_.getUIStyle() != UIStyle::kFlat;
+                const auto should_buffer = true;
                 if (should_buffer != (getCachedComponentImage() != nullptr)) {
                     setBufferedToImage(should_buffer);
                 }
@@ -76,7 +85,16 @@ namespace zlgui::slider {
                 const auto text_colour = base_.getTextColour();
 
                 if (fill_mode_ != FillMode::kEmpty) {
-                    g.setColour(text_colour.withAlpha(highlighted ? .5f : .25f));
+                    if (flat) {
+                        const auto accent = base_.getColourMap2(0);
+                        juce::ColourGradient fill(accent.brighter(.15f).withAlpha(highlighted ? 1.f : .9f),
+                                                  0.f, track_bound_.getY(),
+                                                  accent.darker(.2f).withAlpha(highlighted ? .95f : .82f),
+                                                  0.f, track_bound_.getBottom(), false);
+                        g.setGradientFill(fill);
+                    } else {
+                        g.setColour(text_colour.withAlpha(highlighted ? .5f : .25f));
+                    }
                     switch (fill_mode_) {
                         case FillMode::kFull:
                             g.fillRoundedRectangle(track_bound_, corner_size_);
@@ -95,8 +113,13 @@ namespace zlgui::slider {
                 if (flat && !track_bound_.isEmpty()) {
                     const auto marker = track_bound_.withWidth(marker_width_)
                                             .withX(fill_bound_.getRight() - marker_width_ * .5f);
-                    g.setColour(text_colour);
-                    g.fillRect(marker.expanded(0.f, marker_extension_));
+                    const auto handle = marker.expanded(0.f, marker_extension_);
+                    g.setColour(juce::Colours::black.withAlpha(.5f));
+                    g.fillRoundedRectangle(handle.expanded(std::max(.75f, marker_width_ * .35f), 0.f)
+                                               .translated(0.f, marker_width_ * .25f),
+                                           marker_width_ * .5f);
+                    g.setColour(highlighted ? text_colour.brighter(.3f) : text_colour);
+                    g.fillRoundedRectangle(handle, marker_width_ * .5f);
                 }
             }
 

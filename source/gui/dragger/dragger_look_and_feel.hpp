@@ -24,19 +24,42 @@ namespace zlgui::dragger {
         void drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
                               bool should_draw_button_as_highlighted,
                               bool should_draw_button_as_down) override {
-            if (should_draw_button_as_down || button.getToggleState()) {
-                g.setColour(base_.getTextColour());
+            const auto active = should_draw_button_as_down || button.getToggleState();
+            const auto hovered = should_draw_button_as_highlighted || is_selected_;
+            const auto inner_bound = inner_path_.getBounds();
+            const auto ring_width = std::max(1.f, base_.getFontSize() * (active ? .13f : .085f));
+
+            // halo of the band colour around an active / hovered node
+            if (active) {
+                g.setColour(colour_.withAlpha(.34f * alpha_));
                 g.fillPath(outline_path_);
-            } else if (should_draw_button_as_highlighted || is_selected_) {
-                g.setColour(base_.getTextColour().withAlpha(0.5f));
+            } else if (hovered) {
+                g.setColour(colour_.withAlpha(.18f * alpha_));
                 g.fillPath(outline_path_);
+            } else {
+                // soft contact shadow keeps idle nodes crisp over bright curves
+                g.setColour(juce::Colours::black.withAlpha(.35f * alpha_));
+                g.fillPath(inner_path_, juce::AffineTransform::scale(1.22f, 1.22f,
+                                                                     inner_bound.getCentreX(),
+                                                                     inner_bound.getCentreY())
+                                            .translated(0.f, inner_bound.getHeight() * .06f));
             }
 
-            g.setColour(filling_colour_);
+            // glossy fill: lighter cap on the top, the pure band colour towards the rim
+            juce::ColourGradient fill(filling_colour_.brighter(.45f),
+                                      inner_bound.getCentreX(), inner_bound.getY(),
+                                      filling_colour_.darker(.12f),
+                                      inner_bound.getCentreX(), inner_bound.getBottom(), false);
+            fill.addColour(.45, filling_colour_);
+            g.setGradientFill(fill);
             g.fillPath(inner_path_);
 
+            // fine ring
+            g.setColour(juce::Colours::white.withAlpha((active ? .95f : hovered ? .75f : .45f) * alpha_));
+            g.strokePath(inner_path_, juce::PathStrokeType(ring_width));
+
             if (label_.length() > 0) {
-                g.setColour(base_.getTextColour().withAlpha(alpha_));
+                g.setColour(juce::Colours::black.withAlpha(.8f * alpha_));
                 g.setFont(base_.getFontSize() * label_scale_);
                 auto bound = button.getLocalBounds().toFloat();
                 const auto radius = std::min(bound.getHeight(), bound.getWidth());
@@ -88,7 +111,7 @@ namespace zlgui::dragger {
         void updateRoundPaths(juce::Rectangle<float>& bound) {
             const auto radius = bound.getWidth();
             outline_path_.addEllipse(bound);
-            bound = bound.withSizeKeepingCentre(radius * .75f, radius * .75f);
+            bound = bound.withSizeKeepingCentre(radius * .62f, radius * .62f);
             inner_path_.addEllipse(bound);
         }
 
