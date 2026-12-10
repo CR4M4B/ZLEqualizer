@@ -87,8 +87,9 @@ namespace zlpanel {
             target_fill_alpha_[band] = (is_dynamic_on ? kDynamicFillingAlpha : 0.f) * multiplier;
         } else {
             target_fill_alpha_[band] = (is_dynamic_on ? kDynamicFillingAlpha * .9f : 0.f) * multiplier;
+            // unselected bands keep a light fill, so every band shape stays readable
+            base_fill_alpha_[band] = (is_dynamic_on ? 0.f : kFillingAlpha * kNotSelectedFillMultiplier) * multiplier;
             multiplier *= kNotSelectedAlphaMultiplier;
-            base_fill_alpha_[band] = 0.f;
         }
         base_stroke_alpha_[band] = multiplier;
 
@@ -187,7 +188,13 @@ namespace zlpanel {
     void SinglePanel::drawBand(juce::Graphics& g, const size_t band) {
         const auto colour = base_.gui.getColourMap1(band);
         if (base_fill_alpha_[band] > 0.01f) {
-            g.setColour(colour.withAlpha(base_fill_alpha_[band]));
+            // the filled area is densest away from 0 dB and fades out towards the 0 dB line
+            const auto alpha = base_fill_alpha_[band];
+            const auto centre_y = center_y_.load(std::memory_order::relaxed);
+            juce::ColourGradient fill(colour.withAlpha(std::min(1.f, alpha * 1.5f)), 0.f, 0.f,
+                                      colour.withAlpha(std::min(1.f, alpha * 1.5f)), 0.f, 2.f * centre_y, false);
+            fill.addColour(.5, colour.withAlpha(alpha * .35f));
+            g.setGradientFill(fill);
             base_fills_[band].pull();
             g.fillPath(base_fills_[band].getReader());
         }

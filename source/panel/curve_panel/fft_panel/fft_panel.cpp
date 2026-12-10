@@ -62,20 +62,30 @@ namespace zlpanel {
             }
         }
 
+        // spectra are filled with a vertical fade: denser near the peaks, thinning out towards the floor
+        const auto bound = getLocalBounds().toFloat();
+        const auto set_spectrum_fill = [&](const juce::Colour colour) {
+            const auto alpha = colour.getFloatAlpha();
+            juce::ColourGradient fill(colour.withAlpha(std::min(1.f, alpha * 1.45f)), bound.getX(), bound.getY(),
+                                      colour.withAlpha(alpha * .3f), bound.getX(), bound.getBottom(), false);
+            fill.addColour(.55, colour.withAlpha(alpha));
+            g.setGradientFill(fill);
+        };
         if (is_on[0]) {
-            g.setColour(base_.getColourByIdx(zlgui::ColourIdx::kPreColour));
+            set_spectrum_fill(base_.getColourByIdx(zlgui::ColourIdx::kPreColour));
             g.fillPath(paths_[0].getReader());
         }
         if (is_on[1]) {
-            const auto thickness = base_.gui.getFontSize() * .2f;
-            g.setColour(base_.getColourByIdx(zlgui::ColourIdx::kPostColour).withAlpha(1.f));
+            const auto post_colour = base_.getColourByIdx(zlgui::ColourIdx::kPostColour);
+            set_spectrum_fill(post_colour);
+            g.fillPath(paths_[1].getReader());
+            const auto thickness = base_.gui.getFontSize() * .14f;
+            g.setColour(post_colour.withAlpha(std::min(1.f, .35f + post_colour.getFloatAlpha() * 1.5f)));
             g.strokePath(paths_[1].getReader(),
                          {thickness, juce::PathStrokeType::curved, juce::PathStrokeType::rounded});
-            g.setColour(base_.getColourByIdx(zlgui::ColourIdx::kPostColour));
-            g.fillPath(paths_[1].getReader());
         }
         if (is_on[2]) {
-            g.setColour(base_.getColourByIdx(zlgui::ColourIdx::kSideColour));
+            set_spectrum_fill(base_.getColourByIdx(zlgui::ColourIdx::kSideColour));
             g.fillPath(paths_[2].getReader());
         }
         if (coll_on && ((pre_on && post_on) || (side_on && post_on))) {

@@ -40,5 +40,7 @@ namespace zlstate {
         std::mutex mutex_;
 
         bool checkCreateDirectory() const;
+
+        void loadAPVTSFromFile(juce::AudioProcessorValueTreeState& apvts);
     };
 }

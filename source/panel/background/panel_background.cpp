@@ -21,27 +21,46 @@ namespace zlpanel {
     PanelBackground::PanelBackground(zlgui::UIState& base, const float shadow_alpha) :
         base_(base), shadow_alpha_(shadow_alpha) {
         setInterceptsMouseClicks(false, false);
-        setAlpha(.9f);
+        setAlpha(.94f);
     }
 
     void PanelBackground::paint(juce::Graphics& g) {
         const auto padding = getPaddingSize(base_.gui.getFontSize());
-        const auto bound = getLocalBounds().reduced(padding);
+        const auto bound = getLocalBounds().reduced(padding).toFloat();
+        const auto corner = static_cast<float>(padding) * .8f;
         juce::Path path;
-        path.addRoundedRectangle(bound.toFloat(), static_cast<float>(padding));
+        path.addRoundedRectangle(bound, corner);
 
-        const juce::DropShadow shadow{base_.gui.getTextColour().withAlpha(shadow_alpha_), padding, {0, 0}};
+        // floating dark card: soft black drop shadow instead of a glow
+        const juce::DropShadow shadow{juce::Colours::black.withAlpha(std::min(1.f, shadow_alpha_ * 1.4f)),
+                                      padding, {0, padding / 3}};
         shadow.drawForPath(g, path);
+
         const auto background = base_.gui.getBackgroundColour();
-        g.setColour(paints_surfaces_
-                        ? background.interpolatedWith(base_.gui.getTextColour(), kSurfaceTint)
-                        : background);
+        const auto text = base_.gui.getTextColour();
+        const auto card = paints_surfaces_
+                              ? background.interpolatedWith(text, kSurfaceTint)
+                              : background.interpolatedWith(text, kSurfaceTint * .5f);
+        juce::ColourGradient fill(card.interpolatedWith(text, .035f), bound.getX(), bound.getY(),
+                                  card.interpolatedWith(juce::Colours::black, .12f), bound.getX(), bound.getBottom(),
+                                  false);
+        g.setGradientFill(fill);
         g.fillPath(path);
 
+        // hairline border with a slightly brighter top edge
+        const auto border_thickness = std::max(1.f, base_.gui.getFontSize() * .06f);
+        g.setColour(text.withAlpha(.09f));
+        g.strokePath(path, juce::PathStrokeType(border_thickness));
+        juce::Path top_edge;
+        top_edge.startNewSubPath(bound.getX() + corner, bound.getY() + border_thickness * .5f);
+        top_edge.lineTo(bound.getRight() - corner, bound.getY() + border_thickness * .5f);
+        g.setColour(text.withAlpha(.07f));
+        g.strokePath(top_edge, juce::PathStrokeType(border_thickness));
+
         if (paints_surfaces_) {
-            g.setColour(background);
+            g.setColour(background.withAlpha(.85f));
             for (const auto& surface_bound : surface_bounds_) {
-                g.fillRoundedRectangle(surface_bound.toFloat(), static_cast<float>(padding) * .75f);
+                g.fillRoundedRectangle(surface_bound.toFloat(), corner * .75f);
             }
         }
     }

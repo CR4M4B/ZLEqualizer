@@ -135,6 +135,28 @@ namespace zlgui {
             juce::Colour(114, 209, 26),
             juce::Colour(46, 105, 255),
             juce::Colour(255, 49, 9)
+        },
+        // Studio Bands: one saturated hue per band
+        std::vector<juce::Colour>{
+            juce::Colour(222, 240, 72),
+            juce::Colour(240, 72, 72),
+            juce::Colour(58, 168, 232),
+            juce::Colour(216, 76, 232),
+            juce::Colour(144, 96, 240),
+            juce::Colour(62, 222, 184),
+            juce::Colour(255, 154, 60),
+            juce::Colour(255, 106, 168),
+            juce::Colour(110, 214, 90),
+            juce::Colour(92, 200, 255)
+        },
+        // Studio Curves: stereo sum, left, right, mid, side
+        std::vector<juce::Colour>{
+            juce::Colour(255, 214, 74),
+            juce::Colour(92, 192, 255),
+            juce::Colour(255, 110, 110),
+            juce::Colour(120, 224, 140),
+            juce::Colour(200, 146, 234),
+            juce::Colour(236, 236, 242)
         }
     };
 

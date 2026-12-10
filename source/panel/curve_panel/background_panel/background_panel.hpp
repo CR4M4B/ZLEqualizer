@@ -33,11 +33,20 @@ namespace zlpanel {
             10000.f, 20000.f, 50000.f, 100000.f
         };
 
+        static constexpr std::array kMinorFreqValues = {
+            30.f, 40.f, 60.f, 70.f, 80.f, 90.f,
+            300.f, 400.f, 600.f, 700.f, 800.f, 900.f,
+            3000.f, 4000.f, 6000.f, 7000.f, 8000.f, 9000.f,
+            30000.f, 40000.f, 60000.f, 70000.f, 80000.f, 90000.f
+        };
+
         zlgui::UIState& base_;
         double freq_max_{0.};
         bool frequency_labels_visible_{true};
 
-        juce::Colour grid_colour_;
+        juce::Colour grid_colour_, minor_grid_colour_, zero_db_colour_;
+
+        void drawDisplayGlow(juce::Graphics& g) const;
 
         void drawFreqs(juce::Graphics& g) const;
 

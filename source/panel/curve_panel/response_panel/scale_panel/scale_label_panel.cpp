@@ -66,8 +66,9 @@ namespace zlpanel {
             }
             const auto eq_value = (3.f - static_cast<float>(i)) * eq_unit;
             if (std::abs(std::round(eq_value) - eq_value) < 0.01f) {
-                g.setColour(base_.gui.getTextColour());
-                g.drawText(juce::String(static_cast<int>(std::round(eq_value))), eq_label_bound,
+                const auto eq_int = static_cast<int>(std::round(eq_value));
+                g.setColour(base_.gui.getColourMap2(0).withAlpha(.9f));
+                g.drawText(eq_int > 0 ? "+" + juce::String(eq_int) : juce::String(eq_int), eq_label_bound,
                            juce::Justification::centredRight, false);
             }
         }
