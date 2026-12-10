@@ -44,19 +44,22 @@ namespace zlgui::slider {
         };
 
         static StudioGeometry getStudioGeometry(const juce::Rectangle<float> bounds, const float thick_scale) {
+            juce::ignoreUnused(thick_scale);
             StudioGeometry geo;
             const auto diameter = juce::jmin(bounds.getWidth(), bounds.getHeight());
             geo.centre = bounds.getCentre();
             geo.radius = std::max(0.f, diameter * .5f - 1.f);
             const auto r = geo.radius;
-            geo.track_thickness = std::max(1.25f, r * .052f * thick_scale);
-            geo.track_radius = r * .855f;
-            geo.body_radius = r * .7f;
+            // face (the knob itself) with the value arc running just inside its rim
+            geo.body_radius = r * (kUseSecondSlider ? .8f : .88f);
+            geo.track_thickness = std::max(1.5f, r * .058f);
+            geo.track_radius = geo.body_radius - r * .1f;
+            // recessed well around the face carries the range arc and the scale dots
+            geo.range_thickness = std::max(1.25f, r * .07f);
+            geo.range_radius = (geo.body_radius + r * .97f) * .5f;
             geo.tick_outer = r;
             geo.tick_inner = r * .955f;
-            geo.tick_inner_major = r * .925f;
-            geo.range_thickness = std::max(1.f, r * .035f);
-            geo.range_radius = geo.track_radius - geo.track_thickness * .5f - geo.range_thickness * 1.6f;
+            geo.tick_inner_major = r * .955f;
             return geo;
         }
 
@@ -166,7 +169,7 @@ namespace zlgui::slider {
             void paint(juce::Graphics& g) override {
                 if constexpr (kOpaque) {
                     g.fillAll(base_.getBackgroundColour());
-                } else {
+                } else if (base_.getUIStyle() != UIStyle::kFlat) {
                     g.setColour(base_.getBackgroundColour());
                     g.fillEllipse(getLocalBounds().toFloat());
                 }
@@ -228,81 +231,83 @@ namespace zlgui::slider {
                 const auto text = base_.getTextColour();
                 const auto start = kStartAngle + juce::MathConstants<float>::halfPi;
                 const auto end = kEndAngle + juce::MathConstants<float>::halfPi;
+                const auto r = geo.radius;
+                const auto rf = geo.body_radius;
+                const auto hairline = std::max(1.f, r * .028f);
+                const auto circle = [&](const float radius) {
+                    return juce::Rectangle<float>(radius * 2.f, radius * 2.f).withCentre(geo.centre);
+                };
 
-                // scale: hairline ticks, slightly longer at both ends and in the middle
+                // recessed well: only the main control sits in a socket; the others just cast a shadow
+                if constexpr (kUseSecondSlider) {
+                    const auto well = circle(r * .97f);
+                    juce::ColourGradient well_fill(background.interpolatedWith(juce::Colours::black, .2f),
+                                                   geo.centre.x, well.getY(),
+                                                   background.interpolatedWith(text, .02f),
+                                                   geo.centre.x, well.getBottom(), false);
+                    g.setGradientFill(well_fill);
+                    g.fillEllipse(well);
+                    juce::ColourGradient lip(juce::Colours::black.withAlpha(.3f), geo.centre.x, well.getY(),
+                                             text.withAlpha(.1f), geo.centre.x, well.getBottom(), false);
+                    g.setGradientFill(lip);
+                    g.drawEllipse(well.reduced(hairline * .5f), hairline);
+                }
+
+                // scale: three fine dots (start, centre, end) on the lip of the well
                 {
-                    const auto tick_width = std::max(1.f, geo.radius * .022f);
-                    constexpr int num_ticks = 11;
-                    for (int i = 0; i < num_ticks; ++i) {
-                        const auto major = (i == 0 || i == num_ticks / 2 || i == num_ticks - 1);
-                        const auto a = start + (end - start) * static_cast<float>(i) / static_cast<float>(num_ticks - 1);
-                        const auto p0 = polar(geo.centre, major ? geo.tick_inner_major : geo.tick_inner, a);
-                        const auto p1 = polar(geo.centre, geo.tick_outer, a);
-                        g.setColour(text.withAlpha(major ? .38f : .2f));
-                        g.drawLine({p0, p1}, tick_width);
+                    const auto dot = std::max(1.2f, r * .045f);
+                    for (const auto t : {0.f, .5f, 1.f}) {
+                        const auto p = polar(geo.centre, r * .985f - dot * .5f, start + (end - start) * t);
+                        g.setColour(text.withAlpha(.34f));
+                        g.fillEllipse(juce::Rectangle<float>(dot, dot).withCentre(p));
                     }
                 }
 
-                // track: a thin recessed groove
+                // face: soft contact shadow, satin dark-grey metal, darker at the top like a shallow dish
+                const auto face = circle(rf);
+                {
+                    juce::Path face_path;
+                    face_path.addEllipse(face);
+                    const juce::DropShadow shadow{juce::Colours::black.withAlpha(.7f),
+                                                  juce::roundToInt(std::max(2.f, r * .14f)),
+                                                  {0, juce::roundToInt(std::max(1.f, r * .05f))}};
+                    shadow.drawForPath(g, face_path);
+                }
+                {
+                    const auto top = background.interpolatedWith(juce::Colour(150, 146, 160), .1f);
+                    const auto bottom = background.interpolatedWith(juce::Colour(150, 146, 160), .19f);
+                    juce::ColourGradient face_fill(top, geo.centre.x, face.getY(),
+                                                   bottom, geo.centre.x, face.getBottom(), false);
+                    g.setGradientFill(face_fill);
+                    g.fillEllipse(face);
+                    // satin sheen: a broad, very faint reflection across the upper half
+                    juce::ColourGradient sheen(juce::Colours::white.withAlpha(.045f), geo.centre.x - rf * .3f,
+                                               face.getY() + rf * .25f,
+                                               juce::Colours::white.withAlpha(0.f), geo.centre.x + rf * .5f,
+                                               face.getY() + rf * 1.2f, false);
+                    g.setGradientFill(sheen);
+                    g.fillEllipse(face.reduced(hairline));
+                }
+                // rim: a fine light edge along the travel of the control, brightest at the top
+                {
+                    juce::Path rim;
+                    addArcStroke(rim, geo.centre, rf - hairline * .5f, hairline, start, end);
+                    juce::ColourGradient rim_fill(text.withAlpha(.42f), geo.centre.x, face.getY(),
+                                                  text.withAlpha(.16f), geo.centre.x, face.getBottom(), false);
+                    g.setGradientFill(rim_fill);
+                    g.fillPath(rim);
+                    // the gap at the bottom keeps a dark edge
+                    juce::Path gap;
+                    addArcStroke(gap, geo.centre, rf - hairline * .5f, hairline, end, start + juce::MathConstants<float>::twoPi);
+                    g.setColour(juce::Colours::black.withAlpha(.45f));
+                    g.fillPath(gap);
+                }
+                // value track: a barely visible groove the arc runs in
                 {
                     juce::Path track;
                     addArcStroke(track, geo.centre, geo.track_radius, geo.track_thickness, start, end);
-                    g.setColour(background.interpolatedWith(juce::Colours::black, .45f));
+                    g.setColour(juce::Colours::black.withAlpha(.22f));
                     g.fillPath(track);
-                    juce::Path track_edge;
-                    addArcStroke(track_edge, geo.centre, geo.track_radius + geo.track_thickness * .5f,
-                                 std::max(.75f, geo.track_thickness * .22f), start, end);
-                    g.setColour(text.withAlpha(.06f));
-                    g.fillPath(track_edge);
-                }
-
-                // body: machined metal cap with a soft drop shadow, bevelled rim and a slightly concave face
-                const auto rb = geo.body_radius;
-                const auto body = juce::Rectangle<float>(rb * 2.f, rb * 2.f).withCentre(geo.centre);
-                {
-                    juce::Path body_path;
-                    body_path.addEllipse(body);
-                    const juce::DropShadow shadow{juce::Colours::black.withAlpha(.6f),
-                                                  juce::roundToInt(std::max(2.f, rb * .22f)),
-                                                  {0, juce::roundToInt(std::max(1.f, rb * .08f))}};
-                    shadow.drawForPath(g, body_path);
-                }
-                const auto metal_light = background.interpolatedWith(juce::Colour(196, 200, 212), .3f);
-                const auto metal_dark = background.interpolatedWith(juce::Colours::black, .38f);
-                {
-                    juce::ColourGradient rim(metal_light, body.getX(), body.getY(),
-                                             metal_dark, body.getRight(), body.getBottom(), false);
-                    rim.addColour(.5, background.interpolatedWith(juce::Colour(160, 164, 176), .14f));
-                    g.setGradientFill(rim);
-                    g.fillEllipse(body);
-                }
-                {
-                    // fine highlight on the top edge of the rim, shade on the bottom edge
-                    const auto edge = std::max(1.f, rb * .035f);
-                    juce::ColourGradient bevel(juce::Colours::white.withAlpha(.32f), geo.centre.x, body.getY(),
-                                               juce::Colours::black.withAlpha(.5f), geo.centre.x, body.getBottom(),
-                                               false);
-                    bevel.addColour(.45, juce::Colours::white.withAlpha(.04f));
-                    g.setGradientFill(bevel);
-                    g.drawEllipse(body.reduced(edge * .5f), edge);
-                }
-                {
-                    const auto face = body.reduced(rb * .12f);
-                    juce::ColourGradient face_fill(metal_dark.interpolatedWith(metal_light, .25f),
-                                                   face.getCentreX(), face.getY(),
-                                                   metal_dark.interpolatedWith(metal_light, .55f),
-                                                   face.getCentreX(), face.getBottom(), false);
-                    g.setGradientFill(face_fill);
-                    g.fillEllipse(face);
-                    // brushed-metal sheen: a faint, wide reflection across the upper face
-                    juce::ColourGradient sheen(juce::Colours::white.withAlpha(.07f),
-                                               face.getCentreX(), face.getY() + face.getHeight() * .18f,
-                                               juce::Colours::white.withAlpha(0.f),
-                                               face.getCentreX(), face.getY() + face.getHeight() * .62f, false);
-                    g.setGradientFill(sheen);
-                    g.fillEllipse(face);
-                    g.setColour(juce::Colours::black.withAlpha(.35f));
-                    g.drawEllipse(face, std::max(.75f, rb * .02f));
                 }
             }
 
@@ -349,45 +354,32 @@ namespace zlgui::slider {
             }
 
             void paintStudio(juce::Graphics& g, const juce::Colour text_colour, const bool highlighted) const {
+                juce::ignoreUnused(text_colour);
                 const auto geo = getStudioGeometry(getLocalBounds().toFloat(), thick_scale_);
                 if (geo.radius <= 2.f) {
                     return;
                 }
                 const auto accent = base_.getColourMap2(0);
-                // value arc, with a soft halo of the same colour
-                if (!studio_arc_.isEmpty()) {
-                    g.setColour(accent.withAlpha(highlighted ? .22f : .12f));
-                    g.strokePath(studio_arc_, juce::PathStrokeType(geo.track_thickness * 2.2f,
-                                                                   juce::PathStrokeType::curved,
-                                                                   juce::PathStrokeType::rounded));
-                    juce::ColourGradient arc_fill(accent.brighter(.25f), geo.centre.x, geo.centre.y - geo.radius,
-                                                  accent.darker(.15f), geo.centre.x, geo.centre.y + geo.radius,
-                                                  false);
-                    arc_fill.multiplyOpacity(highlighted ? 1.f : .92f);
-                    g.setGradientFill(arc_fill);
-                    g.fillPath(studio_arc_);
-                }
-                // second value (dynamic range) on a thinner inner arc
+                // second value (dynamic range) glows in the well around the face
                 if constexpr (kUseSecondSlider) {
                     if (show_slider2_ && !studio_range_.isEmpty()) {
-                        const auto range_colour = value1_ > value2_ ? base_.getColourMap2(1) : base_.getColourMap2(2);
-                        g.setColour(range_colour.withAlpha(highlighted ? 1.f : .85f));
+                        const auto range_colour = value1_ > value2_ ? juce::Colour(232, 58, 72) : base_.getColourMap2(1);
+                        g.setColour(range_colour.withAlpha(highlighted ? .9f : .72f));
                         g.fillPath(studio_range_);
                     }
                 }
-                // pointer: a fine notch on the edge of the cap, with a dark undercut for depth
-                const auto a = angle1_ + juce::MathConstants<float>::halfPi;
-                const auto p0 = polar(geo.centre, geo.body_radius * .6f, a);
-                const auto p1 = polar(geo.centre, geo.body_radius * .9f, a);
-                const auto width = std::max(1.25f, geo.radius * .048f);
-                g.setColour(juce::Colours::black.withAlpha(.45f));
-                g.drawLine({p0.translated(0.f, width * .45f), p1.translated(0.f, width * .45f)}, width * 1.6f);
-                g.setColour(highlighted ? text_colour.brighter(.3f) : text_colour);
-                juce::Path pointer;
-                pointer.startNewSubPath(p0);
-                pointer.lineTo(p1);
-                g.strokePath(pointer, juce::PathStrokeType(width, juce::PathStrokeType::curved,
-                                                           juce::PathStrokeType::rounded));
+                // value arc: a fine luminous stroke with round ends, always showing at least a short dash
+                const auto stroke = juce::PathStrokeType(geo.track_thickness, juce::PathStrokeType::curved,
+                                                         juce::PathStrokeType::rounded);
+                g.setColour(accent.withAlpha(highlighted ? .28f : .14f));
+                g.strokePath(studio_arc_, juce::PathStrokeType(geo.track_thickness * 2.4f,
+                                                               juce::PathStrokeType::curved,
+                                                               juce::PathStrokeType::rounded));
+                juce::ColourGradient arc_fill(accent.brighter(highlighted ? .35f : .2f),
+                                              geo.centre.x, geo.centre.y - geo.radius,
+                                              accent.darker(.1f), geo.centre.x, geo.centre.y + geo.radius, false);
+                g.setGradientFill(arc_fill);
+                g.strokePath(studio_arc_, stroke);
             }
 
             void setOrigin(const float x) {
@@ -439,15 +431,19 @@ namespace zlgui::slider {
                     const auto origin_angle = kStartAngle + origin_ * (kEndAngle - kStartAngle);
                     studio_arc_.clear();
                     if (geo.radius > 2.f) {
-                        addArcStroke(studio_arc_, geo.centre, geo.track_radius, geo.track_thickness,
-                                     origin_angle + juce::MathConstants<float>::halfPi,
-                                     rotationAngle + juce::MathConstants<float>::halfPi);
+                        auto a0 = origin_angle + juce::MathConstants<float>::halfPi;
+                        auto a1 = rotationAngle + juce::MathConstants<float>::halfPi;
+                        // keep a short dash visible at the origin, like a position mark
+                        constexpr float min_sweep = .06f;
+                        if (std::abs(a1 - a0) < min_sweep) {
+                            const auto mid = (a0 + a1) * .5f;
+                            a0 = mid - min_sweep * .5f;
+                            a1 = mid + min_sweep * .5f;
+                        }
+                        studio_arc_.addCentredArc(geo.centre.x, geo.centre.y, geo.track_radius, geo.track_radius,
+                                                  0.f, std::min(a0, a1), std::max(a0, a1), true);
                     }
                 }
-                filling1_.clear();
-                addAnnulusArc(filling1_, centre_, outer_radius_, inner_radius_,
-                              kStartAngle + juce::MathConstants<float>::halfPi,
-                              rotationAngle + juce::MathConstants<float>::halfPi);
                 if (kUseSecondSlider && show_slider2_) {
                     setSlider2Value(value2_);
                 } else {
@@ -527,7 +523,7 @@ namespace zlgui::slider {
             }
 
             label1_.setText(getDisplayValue(slider1_), juce::dontSendNotification);
-            label_look_and_feel1_.setFontScale(1.5f);
+            label_look_and_feel1_.setFontScale(1.3f);
             label1_.setJustificationType(juce::Justification::centredBottom);
             label1_.setLookAndFeel(&label_look_and_feel1_);
             label1_.setBorderSize(juce::BorderSize<int>{0});
@@ -807,7 +803,7 @@ namespace zlgui::slider {
             editor.setColour(juce::TextEditor::focusedOutlineColourId, base_.getTextColour().withAlpha(.5f));
             editor.setColour(juce::TextEditor::highlightedTextColourId, base_.getTextColour());
 
-            const juce::FontOptions font_opt{base_.getFontSize() * kFontHuge};
+            const juce::FontOptions font_opt{base_.getFontSize() * kFontHuge * kStudioTextScale};
             editor.setFont(font_opt);
             editor.applyFontToAllText(font_opt);
             editor.applyColourToAllText(base_.getTextColour(), true);

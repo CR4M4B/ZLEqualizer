@@ -163,6 +163,13 @@ namespace zlpanel {
         }
         bound = getLocalBounds().reduced(0, padding / 2);
         fstruct_box_.setBounds(bound.withSizeKeepingCentre(small_slider_width * 2, bound.getHeight()));
+
+        // finer header icons
+        const auto icon_indent = static_cast<int>(std::round(font_size * .46f));
+        for (auto* b : {&bypass_button_, &ext_button_, &match_button_}) {
+            b->getButton().setEdgeIndent(icon_indent);
+        }
+        preset_button_.getButton().setEdgeIndent(icon_indent);
     }
 
     void TopPanel::repaintCallbackSlow() {

@@ -46,7 +46,7 @@ namespace zlpanel {
         paintSelectableCard(g, bounds, base_.getTextColour(), font_size, selected, hovered);
 
         auto text_bounds = bounds.reduced(preset_list_layout::rowTextInset(font_size), 0);
-        g.setFont(juce::FontOptions{1.5f * font_size});
+        g.setFont(juce::FontOptions{1.5f * font_size * zlgui::kStudioTextScale});
         if (show_groups_) {
             auto group_bounds = text_bounds.removeFromRight(juce::jmin(text_bounds.getWidth() / 3,
                                                                        juce::roundToInt(font_size * 10.f)));

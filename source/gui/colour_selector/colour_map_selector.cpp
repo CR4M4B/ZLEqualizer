@@ -20,16 +20,24 @@ namespace zlgui::colour_selector {
         auto bound = getLocalBounds().toFloat();
 
         bound.removeFromLeft(bound.getWidth() * map_box_width_p_ + base_.getFontSize());
-        g.setColour(base_.getTextColour().withAlpha(.875f));
-        g.fillRect(bound);
-        bound = bound.withSizeKeepingCentre(bound.getWidth() - base_.getFontSize() * .375f,
-                                            bound.getHeight() - base_.getFontSize() * .375f);
-        const auto& current_colour_map = base_.getColourMap(static_cast<size_t>(selected_idx));
-        const auto single_colour_map_width = bound.getWidth() / static_cast<float>(current_colour_map.size());
-        for (const auto& colour : current_colour_map) {
-            g.setColour(colour);
-            g.fillRect(bound.removeFromLeft(single_colour_map_width));
+        const auto hairline = std::max(1.f, std::round(base_.getFontSize() * .055f));
+        bound = bound.reduced(hairline);
+        const auto corner = base_.getFontSize() * .3f;
+        const auto frame = bound;
+        juce::Path clip;
+        clip.addRoundedRectangle(frame, corner);
+        {
+            const juce::Graphics::ScopedSaveState state{g};
+            g.reduceClipRegion(clip);
+            const auto& current_colour_map = base_.getColourMap(static_cast<size_t>(selected_idx));
+            const auto single_colour_map_width = bound.getWidth() / static_cast<float>(current_colour_map.size());
+            for (const auto& colour : current_colour_map) {
+                g.setColour(colour);
+                g.fillRect(bound.removeFromLeft(single_colour_map_width));
+            }
         }
+        g.setColour(base_.getTextColour().withAlpha(.22f));
+        g.drawRoundedRectangle(frame.reduced(hairline * .5f), corner, hairline);
     }
 
     void ColourMapSelector::resized() {

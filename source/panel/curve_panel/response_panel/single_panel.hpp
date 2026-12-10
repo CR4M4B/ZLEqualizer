@@ -46,10 +46,10 @@ namespace zlpanel {
 
     private:
         static constexpr size_t kNumPoints = 400;
-        static constexpr float kFillingAlpha = .3f;
-        static constexpr float kDynamicFillingAlpha = .33333f;
-        static constexpr float kNotSelectedAlphaMultiplier = .7f;
-        static constexpr float kNotSelectedFillMultiplier = .4f;
+        static constexpr float kFillingAlpha = .5f;
+        static constexpr float kDynamicFillingAlpha = .55f;
+        static constexpr float kNotSelectedAlphaMultiplier = .85f;
+        static constexpr float kNotSelectedFillMultiplier = .22f;
         static constexpr float kBypassAlphaMultiplier = .75f;
         static constexpr float kDiffStereoAlphaMultiplier = .33333f;
         static constexpr float kNoBandSelectedAlphaMultiplier = .75f;

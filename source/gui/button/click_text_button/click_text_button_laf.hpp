@@ -35,7 +35,7 @@ namespace zlgui {
             } else {
                 g.setColour(base_.getTextColour().withAlpha(.5f));
             }
-            g.setFont(base_.getFontSize() * font_scale_);
+            g.setFont(base_.getFontSize() * font_scale_ * kStudioTextScale);
             g.drawText(button.getButtonText(), button.getBounds(), justification_);
         }
 

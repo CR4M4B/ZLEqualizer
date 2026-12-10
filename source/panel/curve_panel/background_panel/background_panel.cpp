@@ -46,12 +46,13 @@ namespace zlpanel {
         const auto full_width = bound.getWidth();
         bound.setWidth(bound.getWidth() * kFFTSizeOverWidth);
         // draw freq grid: faint minor lines + hairline major lines
-        const auto thickness = base_.gui.getFontSize() * 0.08f;
-        const auto minor_thickness = base_.gui.getFontSize() * 0.06f;
+        // hairlines snapped to whole pixels stay razor sharp
+        const auto thickness = std::max(1.f, std::round(base_.gui.getFontSize() * 0.055f));
+        const auto minor_thickness = thickness;
         juce::RectangleList<float> minor_rect_list;
         for (const auto& freq : kMinorFreqValues) {
             const auto p = std::log(static_cast<double>(freq) * .1) / std::log(freq_max_ * .1);
-            const auto rect = juce::Rectangle(static_cast<float>(p) * bound.getWidth() - minor_thickness * .5f,
+            const auto rect = juce::Rectangle(std::round(static_cast<float>(p) * bound.getWidth() - minor_thickness * .5f),
                                               0.f, minor_thickness, bound.getHeight());
             if (rect.getRight() > full_width) {
                 break;
@@ -63,7 +64,7 @@ namespace zlpanel {
         juce::RectangleList<float> rect_list;
         for (const auto& freq : kFreqValues) {
             const auto p = std::log(static_cast<double>(freq) * .1) / std::log(freq_max_ * .1);
-            const auto rect = juce::Rectangle(static_cast<float>(p) * bound.getWidth() - thickness * .5f, 0.f,
+            const auto rect = juce::Rectangle(std::round(static_cast<float>(p) * bound.getWidth() - thickness * .5f), 0.f,
                                               thickness, bound.getHeight());
             if (rect.getRight() > full_width) {
                 break;
@@ -90,8 +91,8 @@ namespace zlpanel {
             return;
         }
         // draw freq labels
-        g.setColour(base_.gui.getTextColour().withAlpha(.45f));
-        g.setFont(base_.gui.getFontSize() * 1.f);
+        g.setColour(base_.gui.getTextColour().withAlpha(.4f));
+        g.setFont(base_.gui.getFontSize() * .76f);
         const auto label_y0 = bound.getBottom() - base_.gui.getFontSize() * 1.15f;
         const auto label_height = base_.gui.getFontSize() * 1.1f;
         for (const auto& freq : kFreqValues) {
@@ -112,7 +113,7 @@ namespace zlpanel {
 
     void BackgroundPanel::drawDBs(juce::Graphics& g) const {
         const auto bound = getLocalBounds().withTrimmedTop(getTopPanelHeight(base_.gui.getFontSize())).toFloat();
-        const auto thickness = base_.gui.getFontSize() * 0.08f;
+        const auto thickness = std::max(1.f, std::round(base_.gui.getFontSize() * 0.055f));
         auto y0 = bound.getY() + base_.gui.getFontSize() * kDraggerScale - thickness * .5f;
         const auto unit_height = (bound.getHeight() - 2.f * base_.gui.getFontSize() * kDraggerScale
             - static_cast<float>(getBottomAreaHeight(base_.gui.getFontSize()))) / 6.f;
@@ -123,9 +124,9 @@ namespace zlpanel {
         while (y0 + thickness < bound.getBottom() - base_.gui.getFontSize() * 3.f) {
             if (line_idx == 3) {
                 // the middle line is 0 dB, give it a bit more presence
-                zero_db_rect = {0.f, y0, bound.getWidth(), thickness};
+                zero_db_rect = {0.f, std::round(y0), bound.getWidth(), thickness};
             } else {
-                rect_list.add(0.f, y0, bound.getWidth(), thickness);
+                rect_list.add(0.f, std::round(y0), bound.getWidth(), thickness);
             }
             y0 += unit_height;
             ++line_idx;
@@ -139,19 +140,18 @@ namespace zlpanel {
     }
 
     void BackgroundPanel::drawDisplayGlow(juce::Graphics& g) const {
-        // soft light pool in the middle of the display; fades to the plain background at the edges,
-        // so the panels that blend into the background colour do not show seams
+        // display light: darkest under the header, lifting slightly towards the middle and the floor
         const auto bound = getLocalBounds().toFloat();
         if (bound.isEmpty()) {
             return;
         }
         const auto background = base_.gui.getBackgroundColour();
-        const auto centre = juce::Point<float>(bound.getCentreX(), bound.getY() + bound.getHeight() * .3f);
-        const auto radius = std::max(bound.getWidth(), bound.getHeight()) * .62f;
-        juce::ColourGradient glow(background.interpolatedWith(base_.gui.getTextColour(), .045f), centre,
-                                  background.withAlpha(0.f), centre.translated(radius, 0.f), true);
-        glow.addColour(.55, background.interpolatedWith(base_.gui.getTextColour(), .025f));
-        g.setGradientFill(glow);
+        const auto text = base_.gui.getTextColour();
+        juce::ColourGradient light(background.interpolatedWith(juce::Colours::black, .2f), 0.f, bound.getY(),
+                                   background.interpolatedWith(text, .018f), 0.f, bound.getBottom(), false);
+        light.addColour(.4, background);
+        light.addColour(.75, background.interpolatedWith(text, .022f));
+        g.setGradientFill(light);
         g.fillRect(bound);
     }
 
@@ -168,7 +168,7 @@ namespace zlpanel {
         };
         const auto alpha = grid_colour.getFloatAlpha();
         grid_colour_ = blend(alpha);
-        minor_grid_colour_ = blend(alpha * .45f);
-        zero_db_colour_ = blend(alpha * 1.9f);
+        minor_grid_colour_ = blend(alpha * .5f);
+        zero_db_colour_ = blend(alpha * 1.6f);
     }
 }

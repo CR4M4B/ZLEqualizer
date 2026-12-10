@@ -87,7 +87,7 @@ namespace zlpanel {
             }
         };
 
-        label_laf_.setFontScale(1.5f);
+        label_laf_.setFontScale(1.1f);
         for (auto& l : {&freq_label_, &gain_label_, &q_label_}) {
             l->setLookAndFeel(&label_laf_);
             l->setJustificationType(juce::Justification::centred);
@@ -96,7 +96,7 @@ namespace zlpanel {
         }
 
         pass_scale_button_.getButton().setClickingTogglesState(true);
-        pass_scale_button_.getLAF().setFontScale(1.5f);
+        pass_scale_button_.getLAF().setFontScale(1.1f);
         pass_scale_button_.getLAF().setJustification(juce::Justification::centred);
         addChildComponent(pass_scale_button_);
 
@@ -197,50 +197,85 @@ namespace zlpanel {
         const auto box_height = getBoxHeight(font_size);
         const auto padding = getPaddingSize(font_size);
         const auto edge_indent = static_cast<int>(std::round(font_size * .165f));
+        const auto label_height = static_cast<int>(std::round(static_cast<float>(box_height) * .8f));
 
         auto bound = getLocalBounds();
         control_background_.setBounds(bound);
         bound.reduce(padding + padding / 2, padding);
+        std::vector<juce::Rectangle<int>> fields;
+        const auto field_inset = std::max(1, padding / 4);
 
-        // top row: bypass, band selector, labels, close
+        // right column: close on top, dynamic toggle level with the knob centres
+        auto right_column = bound.removeFromRight(button_height);
+        bound.removeFromRight(padding);
+        close_button_.setBounds(right_column.removeFromTop(button_height));
+        fields.push_back(close_button_.getBounds().reduced(field_inset));
+
+        // knob columns: FREQ | GAIN (larger, centre stage) | Q, names underneath
+        const auto knob_area_width = 3 * slider_width + 2 * padding;
+        auto knob_area = bound.removeFromRight(knob_area_width);
+        bound.removeFromRight(padding);
+        const auto small_width = static_cast<int>(std::round(static_cast<float>(slider_width) * .92f));
+        const auto large_width = knob_area_width - 2 * small_width - 2 * padding;
+        knob_area.removeFromBottom(label_height);
+        const auto knob_height = knob_area.getHeight();
+        const auto label_gap = std::max(1, padding / 3);
+        // knobs share a common centre line; each name sits right under its knob
+        const auto place_knob = [&](const juce::Rectangle<int> column, const float size_ratio) {
+            const auto diameter = std::min(column.getWidth(),
+                                           static_cast<int>(std::round(static_cast<float>(knob_height) * size_ratio)));
+            return juce::Rectangle<int>(diameter, diameter).withCentre(column.getCentre());
+        };
+        const auto place_label = [&](const juce::Rectangle<int> column, const juce::Rectangle<int> knob) {
+            return juce::Rectangle<int>(column.getX(), knob.getBottom() + label_gap, column.getWidth(), label_height);
+        };
+        {
+            auto freq_column = knob_area.removeFromLeft(small_width);
+            knob_area.removeFromLeft(padding);
+            auto gain_column = knob_area.removeFromLeft(large_width);
+            knob_area.removeFromLeft(padding);
+            auto q_column = knob_area;
+            const auto freq_bound = place_knob(freq_column, .8f);
+            const auto gain_bound = place_knob(gain_column, 1.f);
+            const auto q_bound = place_knob(q_column, .8f);
+            freq_slider_.setBounds(freq_bound);
+            gain_slider_.setBounds(gain_bound);
+            pass_scale_slider_.setBounds(gain_bound);
+            q_slider_.setBounds(q_bound);
+
+            freq_label_.setBounds(place_label(freq_column, freq_bound));
+            gain_label_.setBounds(place_label(gain_column, gain_bound));
+            pass_scale_button_.setBounds(gain_label_.getBounds());
+            q_label_.setBounds(place_label(q_column, q_bound));
+
+            dynamic_button_.setBounds(right_column.withSizeKeepingCentre(button_height, button_height)
+                                                  .withY(q_bound.getCentreY() - button_height / 2));
+            dynamic_button_.getButton().setEdgeIndent(edge_indent);
+        }
+
+        // left column: bypass + band selector, then filter type / slope / stereo selectors
         auto top_bound = bound.removeFromTop(button_height);
-        close_button_.setBounds(top_bound.removeFromRight(button_height));
-        top_bound.removeFromRight(padding);
-        q_label_.setBounds(top_bound.removeFromRight(slider_width));
-        top_bound.removeFromRight(padding);
-        gain_label_.setBounds(top_bound.removeFromRight(slider_width));
-        pass_scale_button_.setBounds(gain_label_.getBounds());
-        top_bound.removeFromRight(padding);
-        freq_label_.setBounds(top_bound.removeFromRight(slider_width));
-        top_bound.removeFromRight(padding);
         bypass_button_.setBounds(top_bound.removeFromLeft(button_height));
+        fields.push_back(bypass_button_.getBounds().reduced(field_inset));
         top_bound.removeFromLeft(padding);
-
         const auto arrow_width = top_bound.getHeight() / 2;
         band_label_.setBounds(top_bound);
         right_button_.setBounds(top_bound.removeFromRight(arrow_width));
-        right_button_.getButton().setEdgeIndent(edge_indent);
+        right_button_.getButton().setEdgeIndent(edge_indent * 2);
         left_button_.setBounds(top_bound.removeFromLeft(arrow_width));
-        left_button_.getButton().setEdgeIndent(edge_indent);
+        left_button_.getButton().setEdgeIndent(edge_indent * 2);
 
-        // main row: boxes, freq, gain / pass scale, q, dynamic
-        dynamic_button_.setBounds(bound.removeFromRight(button_height));
-        dynamic_button_.getButton().setEdgeIndent(edge_indent);
-        bound.removeFromRight(padding);
-        q_slider_.setBounds(bound.removeFromRight(slider_width));
-        bound.removeFromRight(padding);
-        gain_slider_.setBounds(bound.removeFromRight(slider_width));
-        pass_scale_slider_.setBounds(gain_slider_.getBounds());
-        bound.removeFromRight(padding);
-        freq_slider_.setBounds(bound.removeFromRight(slider_width));
-        bound.removeFromRight(padding);
-
-        const auto h_padding = (bound.getHeight() - 3 * box_height) / 3;
+        bound.removeFromTop(padding / 2);
+        const auto h_padding = std::max(0, (bound.getHeight() - 3 * box_height) / 3);
         stereo_box_.setBounds(bound.removeFromBottom(box_height));
         bound.removeFromBottom(h_padding);
         slope_box_.setBounds(bound.removeFromBottom(box_height));
         bound.removeFromBottom(h_padding);
         ftype_box_.setBounds(bound.removeFromBottom(box_height));
+        for (const auto* box : {&ftype_box_, &slope_box_, &stereo_box_}) {
+            fields.push_back(box->getBounds().reduced(field_inset, field_inset));
+        }
+        control_background_.setFieldBounds(fields);
 
         const auto dragging_distance = getSliderDraggingDistance(font_size);
         freq_slider_.setMouseDragSensitivity(dragging_distance);

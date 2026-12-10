@@ -4,6 +4,7 @@
 #pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <optional>
 
 #include "../../interface_definitions.hpp"
 #include "../../drawable/tinted_drawable.hpp"
@@ -29,6 +30,15 @@ namespace zlgui::combobox {
             const auto box_bound = juce::Rectangle<float>(0, 0,
                                                           static_cast<float>(width), static_cast<float>(height));
             const auto corner_size = base_.getFontSize() * 0.375f;
+            if (field_style_) {
+                // compact readout field: recessed well with a hairline frame
+                const auto hairline = std::max(1.f, std::round(base_.getFontSize() * .055f));
+                const auto field = box_bound.reduced(hairline);
+                g.setColour(base_.getBackgroundColour().interpolatedWith(base_.getTextColour(), .07f));
+                g.fillRoundedRectangle(field, corner_size);
+                g.setColour(base_.getTextColour().withAlpha(.14f + .1f * box_alpha_));
+                g.drawRoundedRectangle(field.reduced(hairline * .5f), corner_size, hairline);
+            }
             if (isButtonDown || box.isPopupActive()) {
                 g.setColour(getPopupSurfaceColour());
                 fillPopupShape(g, box_bound, corner_size,
@@ -54,9 +64,13 @@ namespace zlgui::combobox {
         }
 
         void drawLabel(juce::Graphics& g, juce::Label& label) override {
-            g.setColour(base_.getTextColour());
-            g.setFont(base_.getFontSize() * font_scale_);
+            g.setColour(label_colour_.value_or(base_.getTextColour()));
+            g.setFont(base_.getFontSize() * font_scale_ * kStudioTextScale);
             const auto label_bound = label.getLocalBounds().toFloat();
+            if (field_style_) {
+                g.drawText(label.getText(), label_bound, juce::Justification::centred);
+                return;
+            }
             const auto bound = align_label_
                 ? getTextBounds(label_bound, label_alignment_, label_padding_)
                 : label_bound;
@@ -126,7 +140,7 @@ namespace zlgui::combobox {
             }
 
             g.setColour(text_colour.withAlpha(alpha));
-            g.setFont(base_.getFontSize() * font_scale_);
+            g.setFont(base_.getFontSize() * font_scale_ * kStudioTextScale);
             const auto text_bounds = getTextBounds(bounds, item_alignment_, item_padding_);
             g.drawText(item.text, text_bounds, getJustification(item_alignment_));
         }
@@ -140,6 +154,10 @@ namespace zlgui::combobox {
         }
 
         inline void setFontScale(const float x) { font_scale_ = x; }
+
+        void setFieldStyle(const bool x) { field_style_ = x; }
+
+        void setLabelColour(const std::optional<juce::Colour> c) { label_colour_ = c; }
 
         [[nodiscard]] float getFontScale() const { return font_scale_; }
 
@@ -245,7 +263,7 @@ namespace zlgui::combobox {
         }
 
         void updateTextWidth(const juce::ComboBox& box) {
-            const juce::Font font{juce::FontOptions(base_.getFontSize() * font_scale_)};
+            const juce::Font font{juce::FontOptions(base_.getFontSize() * font_scale_ * kStudioTextScale)};
             max_text_width_ = 0.f;
             const auto num_items = box.getNumItems();
             for (int i = 0; i < num_items; ++i) {
@@ -375,5 +393,7 @@ namespace zlgui::combobox {
 
         UIBase& base_;
         bool align_label_{true};
+        bool field_style_{false};
+        std::optional<juce::Colour> label_colour_;
     };
 }

@@ -56,8 +56,14 @@ namespace zlgui::tooltip {
                                          corner_size, corner_size, false, false, true, true);
                 shadow.drawForPath(g, path);
             } else {
-                g.setColour(base_.getBackgroundColour().withAlpha(.875f));
-                g.fillRect(bound);
+                // compact dark card with a hairline frame
+                const auto corner = std::max(2.f, padding * .8f);
+                const auto hairline = std::max(1.f, std::round(base_.getFontSize() * .055f));
+                const auto card = bound.reduced(hairline);
+                g.setColour(base_.getBackgroundColour().interpolatedWith(base_.getTextColour(), .06f).withAlpha(.96f));
+                g.fillRoundedRectangle(card, corner);
+                g.setColour(base_.getTextColour().withAlpha(.14f));
+                g.drawRoundedRectangle(card.reduced(hairline * .5f), corner, hairline);
             }
             bound = bound.reduced(padding);
             const auto tl = getTipTextLayout(text, bound.getWidth(), bound.getHeight());
@@ -74,7 +80,7 @@ namespace zlgui::tooltip {
                                                         const float w, const float h) const {
             juce::AttributedString s;
             s.setJustification(juce::Justification::centredLeft);
-            s.append(text, juce::FontOptions(base_.getFontSize() * 1.5f), base_.getTextColour());
+            s.append(text, juce::FontOptions(base_.getFontSize() * 1.5f * kStudioTextScale), base_.getTextColour().withAlpha(.9f));
             juce::TextLayout tl;
             tl.createLayout(s, w, h);
             return tl;

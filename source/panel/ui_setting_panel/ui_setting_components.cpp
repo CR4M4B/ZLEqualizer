@@ -18,7 +18,7 @@ namespace zlpanel {
 
     void UISettingTabBar::paint(juce::Graphics& g) {
         const auto font_size = base_.gui.getFontSize();
-        g.setFont(juce::FontOptions{1.5f * font_size});
+        g.setFont(juce::FontOptions{1.5f * font_size * zlgui::kStudioTextScale});
 
         for (auto index = 0; index < static_cast<int>(tab_names_.size()); ++index) {
             const auto selected = index == selected_index_;

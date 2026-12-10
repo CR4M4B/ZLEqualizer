@@ -19,7 +19,7 @@ namespace zlgui::label {
                 return;
             }
             g.setColour(base_.getTextColour());
-            g.setFont(base_.getFontSize() * font_scale_);
+            g.setFont(base_.getFontSize() * font_scale_ * kStudioTextScale);
             if (maximum_number_of_lines_ > 1) {
                 g.drawFittedText(label.getText(), label.getLocalBounds(), label.getJustificationType(),
                                  maximum_number_of_lines_, label.getMinimumHorizontalScale());

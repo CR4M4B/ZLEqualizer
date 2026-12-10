@@ -531,7 +531,7 @@ namespace zlgui::slider {
             editor.setColour(juce::TextEditor::focusedOutlineColourId, base_.getTextColour().withAlpha(.5f));
             editor.setColour(juce::TextEditor::highlightedTextColourId, base_.getTextColour());
 
-            const juce::FontOptions font_opt{base_.getFontSize() * font_scale_};
+            const juce::FontOptions font_opt{base_.getFontSize() * font_scale_ * kStudioTextScale};
             editor.setFont(font_opt);
             editor.applyFontToAllText(font_opt);
             editor.applyColourToAllText(base_.getTextColour(), true);

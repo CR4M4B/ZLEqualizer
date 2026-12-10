@@ -47,7 +47,7 @@ namespace zlpanel {
 
         const auto eq_unit = base_.getCurveDBScale(static_cast<size_t>(c_eq_max_idx_)) / 3.f;
         const auto fft_unit = fft_range / 6.f;
-        g.setFont(base_.gui.getFontSize() * 1.05f);
+        g.setFont(base_.gui.getFontSize() * .76f);
 
         // draw eq labels and fft labels
         for (int i = 1; i < 7; ++i) {
@@ -67,7 +67,7 @@ namespace zlpanel {
             const auto eq_value = (3.f - static_cast<float>(i)) * eq_unit;
             if (std::abs(std::round(eq_value) - eq_value) < 0.01f) {
                 const auto eq_int = static_cast<int>(std::round(eq_value));
-                g.setColour(base_.gui.getColourMap2(0).withAlpha(.9f));
+                g.setColour(base_.gui.getColourMap2(0).interpolatedWith(base_.gui.getTextColour(), .15f).withAlpha(.92f));
                 g.drawText(eq_int > 0 ? "+" + juce::String(eq_int) : juce::String(eq_int), eq_label_bound,
                            juce::Justification::centredRight, false);
             }

@@ -32,7 +32,7 @@ namespace zlpanel {
         paintSelectableCard(g, bounds, base_.getTextColour(), font_size, selected, hovered);
 
         g.setColour(base_.getTextColour().withAlpha(selected ? .95f : .68f));
-        g.setFont(juce::FontOptions{1.5f * font_size});
+        g.setFont(juce::FontOptions{1.5f * font_size * zlgui::kStudioTextScale});
         g.drawFittedText(groups_[row], bounds.reduced(preset_list_layout::rowTextInset(font_size), 0),
                          juce::Justification::centredLeft, 1);
     }

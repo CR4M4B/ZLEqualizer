@@ -748,22 +748,22 @@ namespace zlstate {
         float opacity;
     };
 
-    // "Studio" theme: neutral charcoal display, grey analyzer, gold sum curve (modern pro-EQ look)
+    // "Studio" theme: deep aubergine-charcoal display, hairline grid, grey line analyzer, gold sum curve
     inline constexpr std::array<ColourDefaultSetting, 9> kColourDefaults{
-        ColourDefaultSetting{206, 206, 212, true, 1.f},   // text
-        ColourDefaultSetting{30, 30, 35, true, 1.f},      // background
+        ColourDefaultSetting{208, 204, 216, true, 1.f},   // text
+        ColourDefaultSetting{24, 21, 28, true, 1.f},      // background
         ColourDefaultSetting{0, 0, 0, true, 1.f},         // shadow
-        ColourDefaultSetting{52, 52, 60, true, 1.f},      // glow
-        ColourDefaultSetting{170, 170, 182, true, .11f},  // grid
-        ColourDefaultSetting{96, 96, 106, true, .34f},    // pre analyzer
-        ColourDefaultSetting{196, 196, 206, true, .16f},  // post analyzer
-        ColourDefaultSetting{255, 146, 72, true, .16f},   // side-chain analyzer
+        ColourDefaultSetting{48, 44, 54, true, 1.f},      // glow
+        ColourDefaultSetting{172, 162, 192, true, .065f}, // grid
+        ColourDefaultSetting{150, 144, 166, true, .09f},  // pre analyzer
+        ColourDefaultSetting{184, 178, 198, true, .045f}, // post analyzer
+        ColourDefaultSetting{255, 140, 64, true, .1f},    // side-chain analyzer
         ColourDefaultSetting{255, 64, 64, true, 1.f},     // collision
     };
 
     // bump this when the default theme changes, so that existing ui.xml files pick up the new colours once
     inline constexpr auto kVisualThemeProperty = "visual_theme";
-    inline constexpr int kVisualThemeVersion = 1;
+    inline constexpr int kVisualThemeVersion = 2;
 
     inline juce::AudioProcessorValueTreeState::ParameterLayout getStateParameterLayout() {
         juce::AudioProcessorValueTreeState::ParameterLayout layout;

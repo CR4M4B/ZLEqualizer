@@ -61,14 +61,16 @@ namespace zlgui::colour_selector {
     }
 
     void ColourSelector::paint(juce::Graphics& g) {
-        g.fillAll(base_.getTextColour().withAlpha(.875f));
-        auto bound = getLocalBounds().toFloat();
-        bound = bound.withSizeKeepingCentre(bound.getWidth() - base_.getFontSize() * .375f,
-                                            bound.getHeight() - base_.getFontSize() * .375f);
+        // swatch: rounded chip with a hairline frame
+        const auto hairline = std::max(1.f, std::round(base_.getFontSize() * .055f));
+        const auto bound = getLocalBounds().toFloat().reduced(hairline);
+        const auto corner = base_.getFontSize() * .3f;
         g.setColour(base_.getBackgroundColour());
-        g.fillRect(bound);
+        g.fillRoundedRectangle(bound, corner);
         g.setColour(colour_);
-        g.fillRect(bound);
+        g.fillRoundedRectangle(bound, corner);
+        g.setColour(base_.getTextColour().withAlpha(.22f));
+        g.drawRoundedRectangle(bound.reduced(hairline * .5f), corner, hairline);
     }
 
     void ColourSelector::mouseDown(const juce::MouseEvent& event) {

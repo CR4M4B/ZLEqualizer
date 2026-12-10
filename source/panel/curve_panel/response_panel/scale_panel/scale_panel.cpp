@@ -35,7 +35,7 @@ namespace zlpanel {
             juce::PopupMenu::Options::PopupDirection::downwards);
         fft_top_box_.setScrollEnabled(true);
         fft_top_box_.setAlpha(kFFTAlpha);
-        fft_top_box_.getLAF().setFontScale(1.25f);
+        fft_top_box_.getLAF().setFontScale(1.03f);
         fft_top_box_.getLAF().setOption(top_popup_option);
         fft_top_box_.getLAF().setAlignment(zlgui::combobox::Alignment::kRightPadding);
         addAndMakeVisible(fft_top_box_);
@@ -44,7 +44,7 @@ namespace zlpanel {
             juce::PopupMenu::Options::PopupDirection::upwards);
         fft_min_box_.setScrollEnabled(true);
         fft_min_box_.setAlpha(kFFTAlpha);
-        fft_min_box_.getLAF().setFontScale(1.25f);
+        fft_min_box_.getLAF().setFontScale(1.03f);
         fft_min_box_.getLAF().setOption(fft_popup_option);
         fft_min_box_.getLAF().setAlignment(zlgui::combobox::Alignment::kRightPadding);
         addAndMakeVisible(fft_min_box_);
@@ -52,7 +52,9 @@ namespace zlpanel {
         const auto eq_popup_option = juce::PopupMenu::Options().withPreferredPopupDirection(
             juce::PopupMenu::Options::PopupDirection::downwards);
         eq_max_box_.setScrollEnabled(true);
-        eq_max_box_.getLAF().setFontScale(1.25f);
+        eq_max_box_.getLAF().setFontScale(1.03f);
+        eq_max_box_.getLAF().setFieldStyle(true);
+        eq_max_box_.getLAF().setLabelColour(base_.gui.getColourMap2(0).interpolatedWith(base_.gui.getTextColour(), .15f));
         eq_max_box_.getLAF().setOption(eq_popup_option);
         eq_max_box_.getLAF().setLabelAlignment(zlgui::combobox::Alignment::kRightPadding);
         addAndMakeVisible(eq_max_box_);

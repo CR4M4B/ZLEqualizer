@@ -20,6 +20,8 @@ namespace zlgui {
     static constexpr float kFontHuge = 1.5f;
     static constexpr float kFontHuge2 = 3.0f;
     static constexpr float kFontHuge3 = 4.5f;
+    // "Studio" typography: component text is drawn smaller than the layout unit, for a finer, more technical look
+    static constexpr float kStudioTextScale = .74f;
 
     struct FillRoundedShadowRectangleArgs {
         float blur_radius = 0.5f;

@@ -26,10 +26,16 @@ namespace zlpanel {
 
         void setSurfaceBounds(std::vector<juce::Rectangle<int>> bounds);
 
+        // recessed "fields" drawn behind selectors and small buttons (positions relative to this component)
+        void setFieldBounds(std::vector<juce::Rectangle<int>> bounds);
+
     private:
         zlgui::UIState& base_;
         const float shadow_alpha_;
         std::vector<juce::Rectangle<int>> surface_bounds_;
+        std::vector<juce::Rectangle<int>> field_bounds_;
+
+        void drawField(juce::Graphics& g, juce::Rectangle<float> field, float hairline) const;
         bool paints_surfaces_ = false;
     };
 }
