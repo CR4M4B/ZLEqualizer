@@ -104,6 +104,6 @@ namespace zlpanel {
     }
 
     void SumPanel::lookAndFeelChanged() {
-        curve_thickness_ = base_.gui.getFontSize() * .275f * base_.getSumEQCurveThickness();
+        curve_thickness_ = base_.gui.getFontSize() * .11f * base_.getSumEQCurveThickness();
     }
 }

@@ -87,8 +87,9 @@ namespace zlpanel {
             target_fill_alpha_[band] = (is_dynamic_on ? kDynamicFillingAlpha : 0.f) * multiplier;
         } else {
             target_fill_alpha_[band] = (is_dynamic_on ? kDynamicFillingAlpha * .9f : 0.f) * multiplier;
+            // unselected bands keep a light fill, so every band shape stays readable
+            base_fill_alpha_[band] = (is_dynamic_on ? 0.f : kFillingAlpha * kNotSelectedFillMultiplier) * multiplier;
             multiplier *= kNotSelectedAlphaMultiplier;
-            base_fill_alpha_[band] = 0.f;
         }
         base_stroke_alpha_[band] = multiplier;
 
@@ -187,18 +188,38 @@ namespace zlpanel {
     void SinglePanel::drawBand(juce::Graphics& g, const size_t band) {
         const auto colour = base_.gui.getColourMap1(band);
         if (base_fill_alpha_[band] > 0.01f) {
-            g.setColour(colour.withAlpha(base_fill_alpha_[band]));
+            // the filled area is densest along the curve and thins out towards the 0 dB line
+            const auto alpha = base_fill_alpha_[band];
+            const auto centre_y = center_y_.load(std::memory_order::relaxed);
             base_fills_[band].pull();
-            g.fillPath(base_fills_[band].getReader());
+            const auto& fill_path = base_fills_[band].getReader();
+            const auto fill_bound = fill_path.getBounds();
+            const auto is_cut = fill_bound.getCentreY() > centre_y;
+            const auto far_y = is_cut ? fill_bound.getBottom() : fill_bound.getY();
+            if (std::abs(far_y - centre_y) > 1.f) {
+                juce::ColourGradient fill(colour.withAlpha(alpha * .5f), 0.f, centre_y,
+                                          colour.withAlpha(std::min(1.f, alpha * 1.3f)), 0.f, far_y, false);
+                g.setGradientFill(fill);
+            } else {
+                g.setColour(colour.withAlpha(alpha));
+            }
+            g.fillPath(fill_path);
         }
         if (target_fill_alpha_[band] > 0.01f) {
-            g.setColour(colour.withAlpha(target_fill_alpha_[band]));
+            // dynamic range: a luminous band with a lighter leading edge
             target_fills_[band].pull();
-            g.fillPath(target_fills_[band].getReader());
+            const auto& target_path = target_fills_[band].getReader();
+            const auto target_bound = target_path.getBounds();
+            const auto alpha = target_fill_alpha_[band];
+            juce::ColourGradient fill(colour.brighter(.2f).withAlpha(std::min(1.f, alpha * 1.25f)),
+                                      0.f, target_bound.getY(),
+                                      colour.withAlpha(alpha * .8f), 0.f, target_bound.getBottom(), false);
+            g.setGradientFill(fill);
+            g.fillPath(target_path);
         }
         const auto curve_thickness = thick ? curve_thickness_ * kThickMultiplier : curve_thickness_;
         if (base_stroke_alpha_[band] > 0.01f) {
-            g.setColour(base_stroke_colour_[band]);
+            g.setColour(thick ? base_stroke_colour_[band].brighter(.25f) : base_stroke_colour_[band]);
             base_paths_[band].pull();
             g.strokePath(base_paths_[band].getReader(), juce::PathStrokeType(curve_thickness,
                                                                              juce::PathStrokeType::curved,
@@ -228,6 +249,6 @@ namespace zlpanel {
     }
 
     void SinglePanel::lookAndFeelChanged() {
-        curve_thickness_ = base_.gui.getFontSize() * .175f * base_.getSingleEQCurveThickness();
+        curve_thickness_ = base_.gui.getFontSize() * .07f * base_.getSingleEQCurveThickness();
     }
 }

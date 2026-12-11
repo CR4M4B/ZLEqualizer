@@ -62,21 +62,31 @@ namespace zlpanel {
             }
         }
 
+        // pre: a faint filled body; post: a fine light line over a whisper of fill; side-chain: faint warm body
+        const auto bound = getLocalBounds().toFloat();
+        const auto set_spectrum_fill = [&](const juce::Colour colour, const float top_gain, const float bottom_gain) {
+            const auto alpha = colour.getFloatAlpha();
+            juce::ColourGradient fill(colour.withAlpha(std::min(1.f, alpha * top_gain)), bound.getX(), bound.getY(),
+                                      colour.withAlpha(std::min(1.f, alpha * bottom_gain)),
+                                      bound.getX(), bound.getBottom(), false);
+            g.setGradientFill(fill);
+        };
+        const auto line_width = std::max(1.f, base_.gui.getFontSize() * .06f);
         if (is_on[0]) {
-            g.setColour(base_.getColourByIdx(zlgui::ColourIdx::kPreColour));
+            set_spectrum_fill(base_.getColourByIdx(zlgui::ColourIdx::kPreColour), 1.35f, .55f);
             g.fillPath(paths_[0].getReader());
         }
-        if (is_on[1]) {
-            const auto thickness = base_.gui.getFontSize() * .2f;
-            g.setColour(base_.getColourByIdx(zlgui::ColourIdx::kPostColour).withAlpha(1.f));
-            g.strokePath(paths_[1].getReader(),
-                         {thickness, juce::PathStrokeType::curved, juce::PathStrokeType::rounded});
-            g.setColour(base_.getColourByIdx(zlgui::ColourIdx::kPostColour));
-            g.fillPath(paths_[1].getReader());
-        }
         if (is_on[2]) {
-            g.setColour(base_.getColourByIdx(zlgui::ColourIdx::kSideColour));
+            set_spectrum_fill(base_.getColourByIdx(zlgui::ColourIdx::kSideColour), 1.3f, .5f);
             g.fillPath(paths_[2].getReader());
+        }
+        if (is_on[1]) {
+            const auto post_colour = base_.getColourByIdx(zlgui::ColourIdx::kPostColour);
+            set_spectrum_fill(post_colour, 1.2f, .25f);
+            g.fillPath(paths_[1].getReader());
+            g.setColour(post_colour.withAlpha(std::min(1.f, .42f + post_colour.getFloatAlpha() * 2.5f)));
+            g.strokePath(paths_[1].getReader(),
+                         {line_width, juce::PathStrokeType::curved, juce::PathStrokeType::rounded});
         }
         if (coll_on && ((pre_on && post_on) || (side_on && post_on))) {
             gradient_.pull();

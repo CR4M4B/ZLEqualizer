@@ -170,7 +170,7 @@ namespace zlpanel {
         control_background_.setBounds(getLocalBounds());
 
         const auto padding = getPaddingSize(base_.gui.getFontSize());
-        const auto button_size = getButtonSize(base_.gui.getFontSize());
+        const auto button_size = static_cast<int>(std::round(static_cast<float>(getButtonSize(base_.gui.getFontSize())) * .74f));
         auto bound = getLocalBounds().reduced(padding);
 
         auto top_bound = bound.removeFromTop(button_size);
@@ -233,13 +233,13 @@ namespace zlpanel {
 
     int FloatPopPanel::getIdealWidth() const {
         const auto padding = getPaddingSize(base_.gui.getFontSize());
-        const auto button_size = getButtonSize(base_.gui.getFontSize());
+        const auto button_size = static_cast<int>(std::round(static_cast<float>(getButtonSize(base_.gui.getFontSize())) * .74f));
         return 3 * button_size + 4 * padding;
     }
 
     int FloatPopPanel::getIdealHeight() const {
         const auto padding = getPaddingSize(base_.gui.getFontSize());
-        const auto button_size = getButtonSize(base_.gui.getFontSize());
+        const auto button_size = static_cast<int>(std::round(static_cast<float>(getButtonSize(base_.gui.getFontSize())) * .74f));
         return 2 * button_size + 3 * padding;
     }
 

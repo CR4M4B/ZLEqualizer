@@ -10,8 +10,38 @@
 #include "property.hpp"
 
 #include "state_schema.hpp"
+#include "state_definitions.hpp"
 
 namespace zlstate {
+    namespace {
+        bool isThemeParameterID(const juce::String& id) {
+            if (id == PColourMap1Idx::kID || id == PColourMap2Idx::kID) {
+                return true;
+            }
+            for (const auto& name : kColourNames) {
+                const auto prefix = juce::String(std::string(name)) + "_";
+                if (id.startsWith(prefix) && id.length() == prefix.length() + 1) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // drop the stored colours once, so that the new default theme shows up on existing installs
+        void migrateVisualTheme(juce::ValueTree& state) {
+            if (static_cast<int>(state.getProperty(kVisualThemeProperty, 0)) >= kVisualThemeVersion) {
+                return;
+            }
+            for (int i = state.getNumChildren() - 1; i >= 0; --i) {
+                const auto child = state.getChild(i);
+                if (isThemeParameterID(child.getProperty("id").toString())) {
+                    state.removeChild(i, nullptr);
+                }
+            }
+            state.setProperty(kVisualThemeProperty, kVisualThemeVersion, nullptr);
+        }
+    }
+
     Property::Property() {
     }
 
@@ -21,6 +51,12 @@ namespace zlstate {
 
     void Property::loadAPVTS(juce::AudioProcessorValueTreeState& apvts) {
         std::lock_guard<std::mutex> lock_guard{mutex_};
+        loadAPVTSFromFile(apvts);
+        // a fresh (or freshly migrated) state already uses the current theme defaults
+        apvts.state.setProperty(kVisualThemeProperty, kVisualThemeVersion, nullptr);
+    }
+
+    void Property::loadAPVTSFromFile(juce::AudioProcessorValueTreeState& apvts) {
         if (checkCreateDirectory()) {
             if (const auto xml = juce::XmlDocument::parse(kUIPath); xml) {
                 const auto loaded_state = juce::ValueTree::fromXml(*xml);
@@ -31,9 +67,12 @@ namespace zlstate {
 
                 juce::ValueTree migrated_state(zlstate::schema::kUISettings);
                 migrated_state.copyPropertiesAndChildrenFrom(loaded_state, nullptr);
+                const auto theme_outdated = static_cast<int>(
+                    migrated_state.getProperty(kVisualThemeProperty, 0)) < kVisualThemeVersion;
+                migrateVisualTheme(migrated_state);
                 apvts.replaceState(migrated_state);
 
-                if (loaded_state.hasType(zlstate::schema::legacy::kUISettings)) {
+                if (loaded_state.hasType(zlstate::schema::legacy::kUISettings) || theme_outdated) {
                     if (const auto migrated_xml = migrated_state.createXml(); migrated_xml) {
                         migrated_xml->writeTo(kUIPath);
                     }

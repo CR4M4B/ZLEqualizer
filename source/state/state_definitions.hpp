@@ -541,7 +541,8 @@ namespace zlstate {
         inline static const auto kChoices = juce::StringArray{
             "Default Light", "Default Dark",
             "Seaborn Normal Light", "Seaborn Normal Dark",
-            "Seaborn Bright Light", "Seaborn Bright Dark"
+            "Seaborn Bright Light", "Seaborn Bright Dark",
+            "Studio Bands", "Studio Curves"
         };
 
         enum ColourMapName {
@@ -551,6 +552,8 @@ namespace zlstate {
             kSeabornNormalDark,
             kSeabornBrightLight,
             kSeabornBrightDark,
+            kStudioBands,
+            kStudioCurves,
             kColourMapNum
         };
 
@@ -562,7 +565,7 @@ namespace zlstate {
         static constexpr auto kID = "colour_map_1_idx";
         static constexpr auto kName = "";
         inline static const auto kChoices = PColourMapIdx::kChoices;
-        static constexpr int kDefaultI = 1;
+        static constexpr int kDefaultI = PColourMapIdx::kStudioBands;
     };
 
     class PColourMap2Idx : public ChoiceParameters<PColourMap2Idx> {
@@ -570,7 +573,7 @@ namespace zlstate {
         static constexpr auto kID = "colour_map_2_idx";
         static constexpr auto kName = "";
         inline static const auto kChoices = PColourMapIdx::kChoices;
-        static constexpr int kDefaultI = 5;
+        static constexpr int kDefaultI = PColourMapIdx::kStudioCurves;
     };
 
     class PCurveDBScale0: public FloatParameters<PCurveDBScale0> {
@@ -745,17 +748,22 @@ namespace zlstate {
         float opacity;
     };
 
+    // "Studio" theme: deep aubergine-charcoal display, hairline grid, grey line analyzer, gold sum curve
     inline constexpr std::array<ColourDefaultSetting, 9> kColourDefaults{
-        ColourDefaultSetting{247, 246, 244, true, 1.f},
-        ColourDefaultSetting{20, 16, 9, true, 1.f},
-        ColourDefaultSetting{0, 0, 0, true, 1.f},
-        ColourDefaultSetting{70, 66, 62, true, 1.f},
-        ColourDefaultSetting{112, 112, 112, true, .25f},
-        ColourDefaultSetting{112, 112, 112, true, .2f},
-        ColourDefaultSetting{112, 112, 112, true, .2f},
-        ColourDefaultSetting{252, 18, 197, true, .1f},
-        ColourDefaultSetting{255, 0, 0, true, 1.f},
+        ColourDefaultSetting{208, 204, 216, true, 1.f},   // text
+        ColourDefaultSetting{24, 21, 28, true, 1.f},      // background
+        ColourDefaultSetting{0, 0, 0, true, 1.f},         // shadow
+        ColourDefaultSetting{48, 44, 54, true, 1.f},      // glow
+        ColourDefaultSetting{172, 162, 192, true, .065f}, // grid
+        ColourDefaultSetting{150, 144, 166, true, .09f},  // pre analyzer
+        ColourDefaultSetting{184, 178, 198, true, .045f}, // post analyzer
+        ColourDefaultSetting{255, 140, 64, true, .1f},    // side-chain analyzer
+        ColourDefaultSetting{255, 64, 64, true, 1.f},     // collision
     };
+
+    // bump this when the default theme changes, so that existing ui.xml files pick up the new colours once
+    inline constexpr auto kVisualThemeProperty = "visual_theme";
+    inline constexpr int kVisualThemeVersion = 2;
 
     inline juce::AudioProcessorValueTreeState::ParameterLayout getStateParameterLayout() {
         juce::AudioProcessorValueTreeState::ParameterLayout layout;

@@ -118,7 +118,7 @@ namespace zlpanel {
             addAndMakeVisible(s);
         }
 
-        label_laf_.setFontScale(1.5f);
+        label_laf_.setFontScale(1.1f);
         for (auto& l : {&freq_label_, &q_label_}) {
             l->setLookAndFeel(&label_laf_);
             l->setJustificationType(juce::Justification::centred);
@@ -207,13 +207,15 @@ namespace zlpanel {
         bound.removeFromLeft(padding);
         {
             auto temp_bound = bound.removeFromLeft(small_slider_width);
-            freq_label_.setBounds(temp_bound.removeFromTop(label_height));
+            temp_bound.removeFromTop(label_height / 3);
+            freq_label_.setBounds(temp_bound.removeFromBottom(label_height));
             freq_slider_.setBounds(temp_bound);
         }
         bound.removeFromLeft(padding);
         {
             auto temp_bound = bound.removeFromLeft(small_slider_width);
-            q_label_.setBounds(temp_bound.removeFromTop(label_height));
+            temp_bound.removeFromTop(label_height / 3);
+            q_label_.setBounds(temp_bound.removeFromBottom(label_height));
             q_slider_.setBounds(temp_bound);
         }
 

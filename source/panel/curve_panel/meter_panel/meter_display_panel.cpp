@@ -27,7 +27,14 @@ namespace zlpanel {
         for (const auto& bound : bounds.pre) {
             g.fillRect(bound);
         }
-        g.setColour(base_.getColourByIdx(zlgui::ColourIdx::kPostColour).withAlpha(1.f));
+        // output meter: green body, warming up to amber and red towards full scale
+        const auto local = getLocalBounds().toFloat();
+        juce::ColourGradient meter(juce::Colour(238, 80, 64), local.getX(), local.getY(),
+                                   juce::Colour(58, 112, 30), local.getX(), local.getBottom(), false);
+        meter.addColour(.05, juce::Colour(238, 198, 70));
+        meter.addColour(.14, juce::Colour(198, 224, 82));
+        meter.addColour(.45, juce::Colour(150, 202, 62));
+        g.setGradientFill(meter);
         for (const auto& bound : bounds.out) {
             g.fillRect(bound);
         }

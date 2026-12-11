@@ -237,12 +237,12 @@ namespace zlpanel {
         group_label_.setBorderSize({0, column_text_inset, 0, 0});
         preset_label_.setBorderSize({0, column_text_inset, 0, 0});
 
-        const juce::FontOptions editor_font{1.5f * font_size};
+        const juce::FontOptions editor_font{1.5f * font_size * zlgui::kStudioTextScale};
         for (auto* editor : {&search_editor_, &group_name_editor_, &preset_name_editor_}) {
             editor->setFont(editor_font);
             editor->applyFontToAllText(editor_font);
         }
-        const juce::FontOptions heading_font{1.5f * font_size};
+        const juce::FontOptions heading_font{1.5f * font_size * zlgui::kStudioTextScale};
         group_label_.setFont(heading_font);
         preset_label_.setFont(heading_font);
         group_list_.setRowHeight(row_height);

@@ -29,7 +29,7 @@ namespace zlpanel {
         control_background_.setBufferedToImage(true);
         addChildComponent(control_background_);
 
-        label_laf_.setFontScale(1.5f);
+        label_laf_.setFontScale(1.3f);
 
         scale_label_.setJustificationType(juce::Justification::centredRight);
         gain_label_.setJustificationType(juce::Justification::centredRight);

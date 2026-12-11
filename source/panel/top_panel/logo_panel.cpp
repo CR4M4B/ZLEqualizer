@@ -37,15 +37,16 @@ namespace zlpanel {
 
         auto bound = getLocalBounds();
 
-        const auto bound1 = bound.removeFromLeft(bound.getHeight()).toFloat();
+        const auto inset = static_cast<float>(bound.getHeight()) * .14f;
+        const auto bound1 = bound.removeFromLeft(bound.getHeight()).toFloat().reduced(inset);
         if (const auto* brand = brand_drawable_.get(colour)) {
-            brand->drawWithin(g, bound1, juce::RectanglePlacement::centred, 1.f);
+            brand->drawWithin(g, bound1, juce::RectanglePlacement::centred, .85f);
         }
 
         bound.removeFromLeft(padding);
-        const auto bound2 = bound.removeFromLeft(bound.getHeight()).toFloat();
+        const auto bound2 = bound.removeFromLeft(bound.getHeight()).toFloat().reduced(inset);
         if (const auto* logo = logo_drawable_.get(colour)) {
-            logo->drawWithin(g, bound2, juce::RectanglePlacement::centred, 1.f);
+            logo->drawWithin(g, bound2, juce::RectanglePlacement::centred, .85f);
         }
     }
 
